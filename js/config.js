@@ -1,0 +1,31 @@
+// Parâmetros de ajuste do jogo. Mude os números, salve e recarregue a página.
+// Depois de mexer em salto, alcance ou parede, rode: node testes/rota.js
+const CFG = {
+  // Escala
+  largura: 400,          // largura lógica da tela
+  pxPorMetro: 14,        // 10 m = 140 px, mais ou menos um salto
+  // Salto
+  gravidade: 900,
+  velMin: 300,           // toque quase curto
+  velMax: 685,           // potência máxima
+  cargaInicio: 0.12,     // s até encolher as pernas
+  cargaMax: 0.8,         // s até a potência máxima
+  anguloMax: 40,         // graus para cada lado
+  arrasteMax: 85,        // px de arraste para chegar ao ângulo máximo
+  // Mão
+  alcanceY: 34,          // px acima e abaixo da borda em que a mão pega
+  alcanceX: 14,          // px além de cada ponta da agarra
+  novaTentativa: 0.15,   // s entre um toque no vazio e o próximo
+  // Pedra amarela
+  chanceRuptura: 0.3,
+  tempoRuptura: 0.3,
+  // Queda e textos
+  tempoQueda: 1.35,      // s até a fogueira (o roteiro pede até 1,5)
+  tempoFrase: 4,
+  quedaRapida: 20,       // tentativa mais curta que isso (s) encurta a primeira frase
+  // Câmera
+  alturaMao: 0.62,       // posição da mão na tela (0 = topo, 1 = base)
+  // Som
+  volumeMusica: 0.5,
+  volumeSons: 0.9,
+};
