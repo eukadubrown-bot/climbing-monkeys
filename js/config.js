@@ -31,8 +31,10 @@ const CFG = {
   descanso: 500,         // m em que a névoa para enquanto o macaco descansa
   // Queda e textos
   tempoQueda: 1.35,      // s até a fogueira (o roteiro pede até 1,5)
-  tempoFrase: 4,
+  tempoFrase: 5.5,
   quedaRapida: 20,       // tentativa mais curta que isso (s) encurta a primeira frase
+  // Tempo de cada medalha, em segundos, por fase: Turno Redondo, Cabo Esticado, Sem Hora Extra
+  medalhas: [[360, 270, 200], [380, 285, 208], [375, 280, 205], [360, 270, 200], [350, 260, 195], [350, 260, 195], [340, 250, 190]],
   // Câmera
   alturaMao: 0.62,       // posição da mão na tela (0 = topo, 1 = base)
   // Som

@@ -1,25 +1,28 @@
 // Joga de verdade no navegador: node testes/partida.js [url]   (precisa do Playwright e de um servidor local)
 const { chromium } = require('playwright'), url = process.argv[2] || 'http://localhost:8123/', fotos = process.argv[3];
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true }); let erros = 0;
+  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' })).newPage(); let erros = 0;
   p.on('pageerror', e => { erros++; console.log('ERRO JS', e.message); });
-  await p.goto(url); await p.waitForTimeout(700);
+  await p.goto(url); await p.evaluate(async () => { for (let i = 0; i < 10; i++) fundo(0, i); await Promise.all(Object.values(PINT).map(i => i.decode())); });
   const r = await p.evaluate(() => {
     const J = Jogo._, DT = 1 / 60, res = {}, ok = (n, v) => res[n] = v; J.manual(true); const anda = s => { for (let t = 0; t < s; t += DT) J.passo(DT); }, e = () => J.e;
     // Procura carga e arraste que deixam a janela mais folgada, pela mesma física
-    const plano = (x0, y0, alvo, T = null) => { let m = null; for (let q = .14; q <= .82; q += .02) for (let d = -85; d <= 85; d += 5) { const i = impulso(q, d), o = { x: x0, y: y0, vx: i.vx, vy: i.vy }; let n = 0, t0 = 0; for (let k = 0; k < 260; k++) { passoFisica(o); if (alcanca(T === null ? alvo : { ...alvo, x: xEm(alvo, T + q + k * PASSO) }, o.x, o.y)) { if (!n) t0 = k; n++; } else if (n) break; } if (n && (!m || n > m.n)) m = { q, d, n, t: (t0 + n / 2) * PASSO }; } return m; };
-    const salta = (q, d) => { J.baixar(200, 1); J.mover(200 + d, 1); while (J.e.carga < q && J.e.est === 'preso') J.passo(DT); J.soltar(1); };
+    const plano = (x0, y0, alvo, T = null) => { let m = null; for (let q = .14; q <= .82; q += .02) for (let d = -85; d <= 85; d += 5) { const i = impulso(q, d), de = Jogo._.e.presa, o = { x: T !== null && de ? x0 + xEm(de, T + q) - xEm(de, T) : x0, y: y0, vx: i.vx, vy: i.vy }; let n = 0, t0 = 0; for (let k = 0; k < 260; k++) { passoFisica(o); if (alcanca(T === null ? alvo : { ...alvo, x: xEm(alvo, T + q + k * PASSO) }, o.x, o.y)) { if (!n) t0 = k; n++; } else if (n) break; } if (n && (!m || n > m.n)) m = { q, d, n, t: (t0 + n / 2) * PASSO }; } return m; };
+    const salta = (q, d) => { J.baixar(200, 1); J.mover(200 - d, 1); while (J.e.carga < q && J.e.est === 'preso') J.passo(DT); J.soltar(1); };
     const vai = alvo => { const m = e().m, pl = plano(m.x, m.y, alvo, e().mundo); if (!pl) return false; salta(pl.q, pl.d); for (let k = 0; k < 200; k++) { J.passo(DT); if (alcanca(alvo, e().m.x, e().m.y) && k * DT > pl.t - .05) { J.baixar(200, 2); J.soltar(2); break; } } return e().presa === alvo; };
-    const comeca = () => { anda(.6); J.baixar(200, 9); J.soltar(9); anda(1.3); };
+    const comeca = () => { J.pular(); anda(.6); J.fechar(); J.comecar(); anda(1.3); };
+    ok('começa na abertura', e().est === 'abertura');
     const verdes = AGARRAS.filter(h => h.rota);
 
     comeca(); ok('acorda na primeira agarra', e().est === 'preso' && e().presa === verdes[0]);
     J.baixar(200, 1); anda(.08); J.soltar(1); ok('toque curto mantém a posição', e().est === 'preso');
     salta(.8, 0); ok('sem arrastar, salto vertical', e().m.vx === 0 && e().est === 'ar'); J.passo(DT); J.baixar(200, 3); J.soltar(3); ok('toque antecipado não agarra a pedra de saída', e().est === 'ar');
     anda(3); ok('sem agarrar, cai e volta à fogueira', e().est === 'fogueira');
-    J.baixar(200, 4); J.soltar(4); ok('toque cedo demais na fogueira não começa', e().est === 'fogueira');
+    J.baixar(200, 4); J.soltar(4); ok('toque solto na fogueira não começa', e().est === 'fogueira');
     comeca(); ok('nada pendente depois do reinício', e().est === 'preso' && e().carga === 0 && !e().toque); anda(3); ok('parado, continua parado', e().est === 'preso' && e().m.y === 0);
-    salta(.6, 60); ok('salto lateral', e().m.vx > 0); anda(4);
+    salta(.6, 60); ok('salto para a direita', e().m.vx > 0); anda(4);
+    comeca(); J.baixar(200, 1); J.mover(140, 1); anda(.5); const guia = impulso(e().carga, e().arraste).vx; J.soltar(1); ok('mira espelhada: puxar para a esquerda lança para a direita, igual à guia', guia > 0 && Math.abs(e().m.vx - guia) < 1e-6); anda(4);
+    comeca(); J.baixar(200, 1); J.mover(260, 1); anda(.5); J.soltar(1); ok('puxar para a direita lança para a esquerda', e().m.vx < 0); anda(4);
     // Passa pela verde sem tocar
     comeca(); salta(.8, 0); let passou = false; for (let k = 0; k < 90; k++) { J.passo(DT); passou = passou || alcanca(verdes[1], e().m.x, e().m.y); } ok('nunca agarra sozinho', passou && e().est !== 'preso'); anda(4);
     // Espinhos
@@ -33,16 +36,25 @@ const { chromium } = require('playwright'), url = process.argv[2] || 'http://loc
     // Pedra móvel carrega o macaco
     const mv = AGARRAS.find(h => h.amp); J.ir(mv.id); const d0 = e().m.x - mv.x, x0 = e().m.x; anda(1.2); ok('pedra móvel leva o macaco junto', Math.abs(e().m.x - x0) > 3 && Math.abs(e().m.x - mv.x - d0) < .01);
     // Névoa
-    J.ir(AGARRAS.find(h => h.m === 200).id); anda(1); const n0 = e().nevoa; anda(2); ok('névoa sobe', e().nevoa < n0); let esp_ = 0; while (e().est === 'preso' && esp_ < 90) { J.passo(DT); esp_ += DT; } ok(`névoa alcança quem para (${esp_.toFixed(0)} s aos 200 m)`, e().est === 'queda'); anda(2); ok('motivo aparece na fogueira', document.querySelector('#diario').textContent.includes('névoa'));
+    J.ir(AGARRAS.find(h => h.m === 200).id); anda(1); const n0 = e().nevoa; anda(2); ok('névoa sobe', e().nevoa < n0); let esp_ = 0; while (e().est === 'preso' && esp_ < 90) { J.passo(DT); esp_ += DT; } ok(`névoa alcança quem para (${esp_.toFixed(0)} s aos 200 m)`, e().est === 'queda'); anda(2); ok('frase da névoa na fogueira', FOGUEIRA.nevoa.some(f => document.querySelector('#diario').textContent.includes(f)));
     J.ir(AGARRAS.find(h => h.m === 500 || h.m === 499)?.id); anda(60); ok('aos 500 m a névoa espera', e().est === 'preso');
     // Queda no setor 10
     J.ir(AGARRAS.find(h => h.m === 942).id); salta(.5, 0); anda(5); ok('queda no setor 10 volta à base', e().est === 'fogueira'); comeca(); ok('altura zerada', e().m.y === 0 && document.querySelector('#setor').textContent === '01 / 10');
-    // Rota só verde, do início ao fim, com toques
-    J.ir(verdes[0].id); let n = 0, t = 0; for (const h of verdes.slice(1)) { if (!vai(h)) { ok('parou em ' + h.m + ' m, estado ' + e().est, false); break; } n++; if (h !== verdes.at(-1)) anda(.35); } ok(`rota principal: ${n} saltos até o cume, em ${e().crono.toFixed(0)} s`, e().est === 'cume');
-    J.baixar(1, 7); J.soltar(7); anda(9.5); ok('vitória não reinicia sozinha', e().est === 'cume' && document.querySelector('#cume p').classList.contains('on')); anda(8);
-    J.baixar(1, 8); anda(.1); J.soltar(8); ok('toque curto no cume não reinicia', e().est === 'cume'); J.baixar(1, 8); anda(1); J.soltar(8); ok('segurar e soltar volta à base', e().est === 'chegada'); anda(2); ok('nova subida limpa', e().est === 'preso' && e().m.y === 0);
+    // Fruta: devolve à última pedra verde, uma vez por subida
+    J.e.salvo.fruta = 1; const v3 = AGARRAS.find(h => h.m === 200); J.ir(v3.id); salta(.5, 0); anda(1.9); let k_ = 0; while (e().est !== 'preso' && k_ < 5) { J.passo(DT); k_ += DT; } ok('fruta devolve à pedra', e().est === 'preso' && e().presa === v3 && e().salvo.fruta === 0 && e().comFruta); salta(.5, 0); anda(5); ok('segunda queda volta à fogueira', e().est === 'fogueira');
+    // Prestígio, compras e macacos
+    J.fechar(); const p0 = e().salvo.ganho; J.ganhar(500 - p0); ok('Prestígio libera macacos', e().novos.length === 2 || p0 >= 200); while (!document.querySelector('#painel').hidden) J.fechar(); e().novos.length = 0;
+    document.querySelector('#boficina').click(); const s0 = e().salvo.prest; document.querySelector('[data-v=bone]').click(); ok('compra desconta e veste', e().salvo.prest === s0 - 80 && e().salvo.veste.includes('bone')); document.querySelector('[data-f=fruta]').click(); document.querySelector('[data-f=fruta]').click(); ok('só uma fruta na bolsa', e().salvo.fruta === 1 && e().salvo.prest === s0 - 140); ok('comprar não perde o acumulado', e().salvo.ganho === 500); e().salvo.fruta = 0; J.fechar();
+    const cod = J.codigo(); e().salvo.prest = 0; ok('código de cópia devolve o progresso', J.usarCodigo(cod) && e().salvo.prest === s0 - 140 && e().salvo.roupas.includes('bone')); ok('código estragado é recusado', !J.usarCodigo('abc') && !J.usarCodigo('MONKEYS.' + btoa('{"fases":3}')) && e().salvo.prest === s0 - 140);
+    const li = J.limpar({ fases: [{ t: '<b>', feita: 1 }], prest: -5, macaco: 'mandu', roupas: ['x', 'bone', 'bone'], veste: ['bone', 'viseira'] }); ok('dados estranhos são limpos', li.fases[0].t === 0 && li.prest === 0 && li.macaco === 'tico' && li.roupas.join() === 'bone' && li.veste.join() === 'bone'); const an = J.limpar({ melhor: 300, cumes: 2, recorde: 1000, quedas: 9 }); ok('progresso da versão antiga continua', an.fases[0].t === 300 && an.fases[0].feita && an.quedas === 9);
+    // Subida completa: a queda não zera o relógio
+    e().salvo.modo = 'completa'; J.fogueira(); comeca(); salta(.5, 0); anda(5); const c1 = e().salvo.corrida; ok('subida completa guarda o tempo depois da queda', e().est === 'fogueira' && c1 && c1.f === 0 && c1.t > .5); comeca(); ok('e continua dele', e().base === c1.t); e().salvo.modo = 'fase'; e().salvo.corrida = null; J.fogueira();
+    // Rota principal, do início ao fim, com toques
+    const g0 = e().salvo.ganho; J.ir(verdes[0].id); let n = 0; for (const h of verdes.slice(1)) { if (!vai(h)) { ok('parou em ' + h.m + ' m, estado ' + e().est, false); break; } n++; if (h !== verdes.at(-1)) anda(.35); } ok(`rota principal: ${n} saltos até o topo, em ${e().crono.toFixed(0)} s`, e().est === 'cume'); anda(3); ok('cartão do acampamento', !document.querySelector('#cartao').hidden && document.querySelector('#ctitulo').textContent === 'Fase 1 concluída'); ok('Prestígio da fase: 100 + 150 + 3 medalhas', e().salvo.ganho - g0 === 425); ok('fase 2 liberada', e().salvo.fase === 1 && e().salvo.fases[0].feita);
     return res;
   });
+  // Cartão de desafio pelo link
+  await p.goto(url + '?desafio=0.2001.prego'); await p.evaluate(() => Jogo._.pular()); r['desafio pelo link'] = (await p.textContent('#diario')).includes('3:20,1'); await p.goto(url + '?desafio=0.<b>.x'); r['link estragado é ignorado'] = await p.evaluate(() => Jogo._.e.salvo.desafio.t === 200.1);
   for (const [k, v] of Object.entries(r)) { if (!v) erros++; console.log(v ? 'ok  ' : 'FALHA', k); }
   await b.close(); console.log(erros ? erros + ' falha(s)' : 'TUDO CERTO'); process.exit(erros ? 1 : 0);
 })();

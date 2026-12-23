@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>Climbing Monkeys</title>
-<meta name="claude:search" content="Climbing Monkeys, um jogo de escalada em português para celular, jogado com um polegar. Um macaco de lenço vermelho sobe uma montanha de 1.000 metros em dez setores: segure, mire e solte para saltar, toque para agarrar, fuja da névoa e bata seu tempo. Cada queda volta para a fogueira. Visual de guache e trilha calma em modo lídio. Também: climbing game, Sísifo, jogo de plataforma vertical.">
+<meta name="claude:search" content="Climbing Monkeys, um jogo de escalada em português para celular, jogado com um polegar. Um macaco de lenço vermelho sobe uma montanha de 7.000 metros em sete fases: segure, puxe para trás e solte para saltar, toque para agarrar, fuja da névoa e bata seu tempo. Sete macacos, roupas da oficina e uma história garagista de Sísifo. Cada queda volta para a fogueira. Visual pintado e trilha calma, um modo grego por fase. Também: climbing game, Sísifo, jogo de plataforma vertical.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#7a5f9c">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Monkeys"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<link rel="preload" href="assets/fogueira.jpg" as="image">
+<link rel="preload" href="assets/fogueira.webp" as="image">
 <style>
 @font-face{font-family:Titan;src:url(assets/titan.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Baloo;src:url(assets/baloo.woff2) format("woff2");font-display:swap}
@@ -18,11 +18,11 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 body{transition:background 2s}
 #palco{position:fixed;inset:0;margin:auto;overflow:hidden}
 canvas{display:block;width:100%;height:100%}
-#palco>*:not(canvas){position:absolute}
+#palco>*:not(canvas){position:absolute}.simb{width:0;height:0}
 .nota,#hud,#dica,h1,#cume{pointer-events:none}
 #hud{inset:calc(var(--ts) + 10px) 18px auto;display:flex;justify-content:space-between;font-size:25px;line-height:44px;text-shadow:0 2px 0 var(--tinta),0 0 6px #2c1712cc;font-variant-numeric:tabular-nums}
 .contorno{paint-order:stroke fill;-webkit-text-stroke:7px var(--tinta);stroke-linejoin:round}
-#hud{padding-left:34px}#hud span{min-width:84px}#crono{text-align:center}#metros{text-align:right}
+#hud{padding-left:34px}#hud span{min-width:84px;white-space:nowrap}#crono{text-align:center}#metros{text-align:right}
 #bpausa{top:calc(var(--ts) + 10px);left:4px;width:44px;height:44px;padding:0;background:none;border:0;opacity:.85;display:grid;place-items:center}
 #bpausa svg{width:22px;filter:drop-shadow(0 2px 0 var(--tinta))}
 .nota{left:22px;right:22px;top:calc(var(--ts) + 62px);margin:auto;max-width:380px;background:#fff3d3f2;color:var(--tinta);padding:12px 18px 13px;border:3px solid var(--tinta);border-radius:14px 18px 12px 20px;transform:translateY(-14px) rotate(-.6deg);opacity:0;transition:opacity .45s,transform .45s}
@@ -32,12 +32,58 @@ canvas{display:block;width:100%;height:100%}
 #dica{left:20px;right:20px;bottom:calc(var(--bs) + 46px);text-align:center;font-size:21px;white-space:nowrap;opacity:0;transition:opacity .3s}
 #dica.on{opacity:1}
 #dica span{background:#2c1712d9;border-radius:99px;padding:8px 20px;display:inline-block}
-#inicio{inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(var(--ts) + 5vh) 20px calc(var(--bs) + 16px);transition:opacity .5s;cursor:pointer}
-h1{margin:0;font:400 clamp(40px,13.2vmin,60px)/.92 Titan,Baloo,sans-serif;color:var(--creme);filter:drop-shadow(0 5px 0 #2c171299)}
-#palco.largo h1{font-size:52px}
-#diario{margin:18px 0 auto;min-height:20px;font-size:17px;pointer-events:none}
-#diario span{display:block;background:#fff3d3f2;color:var(--tinta);border:3px solid var(--tinta);border-radius:12px 16px 12px 18px;padding:8px 18px 9px;font:400 18px/1.3 Kalam,cursive;transform:rotate(-.6deg)}
-#comecar{margin:12px 0 15px;white-space:nowrap;font:400 22px/1 Titan,Baloo,sans-serif;background:var(--lenco);color:var(--creme);border:3px solid var(--tinta);border-radius:99px;padding:12px 30px 13px;box-shadow:0 5px 0 var(--tinta)}
+#inicio{inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(var(--ts) + 12px) 16px calc(var(--bs) + 14px);opacity:0;pointer-events:none;transition:opacity .7s}
+#inicio.on{opacity:1}#inicio.on button{pointer-events:auto}
+h1{margin:4px 0 0;font:400 clamp(34px,11.4vmin,50px)/.9 Titan,Baloo,sans-serif;color:var(--creme);filter:drop-shadow(0 5px 0 #2c171299)}
+#palco.largo h1{font-size:44px}
+#saldo{align-self:flex-end;display:flex;align-items:center;gap:5px;background:#2c1712cc;border:2px solid #fff3d355;border-radius:99px;padding:3px 12px 3px 6px;font-size:18px;line-height:26px}
+.ic{width:24px;height:24px;vertical-align:-6px;flex:none}
+#diario{margin:14px 0 auto;pointer-events:none;max-width:350px}
+#diario span{display:block;background:#fff3d3f2;color:var(--tinta);border:3px solid var(--tinta);border-radius:12px 16px 12px 18px;padding:7px 15px 8px;font:400 18px/1.28 Kalam,cursive;transform:rotate(-.6deg)}
+#diario b{font:700 15px/1.35 Baloo,sans-serif;color:#1f5a4b}
+#quem{display:flex;align-items:center;gap:4px;margin-bottom:9px;width:100%;max-width:350px}
+#quem .seta{width:46px;height:46px;flex:none;padding:0;border:0;background:none;display:grid;place-items:center}
+#quem .seta svg{width:26px;filter:drop-shadow(0 2px 0 var(--tinta))}#quem .seta:disabled{opacity:.25}
+#qual{flex:1;min-width:0;background:#2c1712d9;border:2px solid #fff3d355;border-radius:14px 18px 13px 19px;padding:5px 8px 6px;line-height:1.15}
+#qnome{display:block;font:400 23px/1.1 Titan,Baloo,sans-serif}#qoficio{font-size:15px;opacity:.92}
+#comecar{margin:0 0 14px;min-width:244px;font:400 25px/1 Titan,Baloo,sans-serif;background:var(--lenco);color:var(--creme);border:3px solid var(--tinta);border-radius:99px;padding:10px 26px 11px;box-shadow:0 5px 0 var(--tinta)}
+#comecar small{display:block;font:700 14.5px/1.2 Baloo,sans-serif;margin-top:3px}
+#comecar:disabled{background:#6b5a66;padding:17px 26px}
+#comecar:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 var(--tinta)}
+.menu{display:flex;gap:8px}.menu button{min-height:44px;min-width:92px;border-radius:99px;border:2px solid #fff3d377;background:#2c1712d9;font-size:16px}
+#legenda{left:24px;right:24px;bottom:calc(var(--bs) + 11vh);text-align:center;font:400 22px/1.3 Kalam,cursive;opacity:0;transition:opacity .8s;pointer-events:none}#legenda.on{opacity:1}
+#painel{inset:0;background:#33201cf7;display:flex;flex-direction:column;padding-top:var(--ts)}
+#painel header{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 8px 20px}
+#painel h2,#cartao h2{margin:0;font:400 30px/1.05 Titan,Baloo,sans-serif}
+#pfechar{width:48px;height:48px;border:0;background:none;padding:0;display:grid;place-items:center}#pfechar svg{width:22px}
+#pcorpo{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:2px 16px calc(var(--bs) + 28px)}
+#pcorpo h3{font:400 20px/1.2 Titan,Baloo,sans-serif;margin:22px 0 6px;color:#ffc94a}
+#pcorpo p{margin:0 0 9px;font-weight:400;font-size:16.5px;line-height:1.38}#pcorpo p.fina{font-size:14.5px;margin:0 0 5px}
+.linha{display:flex;align-items:stretch;gap:8px;margin-bottom:9px}
+.linha>button:first-child{flex:1;min-width:0;text-align:left;background:#4a302a;border:3px solid #6a473c;border-radius:14px 18px 13px 17px;padding:9px 14px;display:grid;grid-template-columns:1fr auto;gap:1px 10px}
+.linha.sel>button:first-child{border-color:#ffc94a}.linha.fechada{opacity:.5}
+.linha b{font-size:19px;grid-column:1/-1}.linha span{font-size:14.5px;font-weight:400;grid-column:1/-1;line-height:1.3}
+.linha .tempo{grid-column:1;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}.linha .meds{grid-column:2;display:flex;gap:5px;align-items:center}
+.meds i{width:17px;height:17px;border-radius:50%;border:2.5px solid #8a6a5c}.meds i.on{background:#ffc94a;border-color:#fff0b0}
+.mini,.solto,.dupla button,.peca button{background:var(--creme);color:var(--tinta);border:3px solid var(--tinta);border-radius:14px;min-height:44px;padding:4px 10px;font-size:15px}
+.solto{width:100%;margin-top:2px;background:none;color:var(--creme);border-color:#8a6a5c}
+.vitrine{display:flex;align-items:center;gap:6px;margin:0 0 10px}.vitrine canvas{width:176px;height:160px;flex:none;margin-left:-14px}.vitrine p{margin:0!important;font-size:15px!important}
+.moeda{display:flex;align-items:center;gap:5px;font-weight:700;font-size:23px;margin-bottom:3px}
+.peca{display:flex;align-items:center;gap:11px;padding:9px 0;border-top:2px solid #55382f}.peca>div{flex:1;min-width:0}
+.desenho{width:72px;height:72px;flex:none;border-radius:14px;background:#6f5a66;border:3px solid #8a7580;display:grid;place-items:center;overflow:hidden}.desenho .ic{width:52px;height:52px}
+.rara .desenho{background:#3f6a78;border-color:#69a4b4}.lenda .desenho{background:#8a5a24;border-color:#ffc94a}
+.peca b{font-size:17.5px;line-height:1.15;display:block}.peca small{font-size:13.5px;color:#ffc94a}.peca p{font-size:14.5px!important;margin:1px 0 0!important;line-height:1.28!important}
+.peca button{min-width:78px;white-space:nowrap;font-size:16px}.peca button[aria-pressed=true]{background:#ffc94a}button:disabled{cursor:default}.peca button:disabled{opacity:.45}.peca button .ic{width:20px;height:20px;vertical-align:-5px;margin-right:3px}
+.ficha{text-align:center;padding-top:4px}.ficha img{height:min(46vh,380px);max-width:100%;object-fit:contain;filter:drop-shadow(0 8px 0 #2c171255)}.ficha h3{font-size:32px!important;margin:8px 0 0!important}.ficha b{font-size:18px}.ficha p{font:400 20px/1.35 Kalam,cursive!important;margin:8px auto 16px!important;max-width:330px}
+.grande,#cseguir{background:var(--lenco);border:3px solid var(--tinta);border-radius:99px;min-height:52px;padding:6px 26px;font-size:20px;box-shadow:0 5px 0 var(--tinta)}
+textarea{width:100%;border-radius:12px;border:3px solid #6a473c;background:#241512;color:var(--creme);font:16px/1.3 ui-monospace,monospace;padding:9px;user-select:text;-webkit-user-select:text;resize:none}
+.dupla{display:flex;gap:8px;margin:6px 0 8px}.dupla button{flex:1}
+#cartao{left:18px;right:18px;top:calc(var(--ts) + 66px);max-width:380px;margin:auto;background:#fff3d3f7;color:var(--tinta);border:3px solid var(--tinta);border-radius:18px 24px 17px 23px;padding:16px 18px 18px;text-align:center;max-height:calc(100% - 84px);overflow:auto;touch-action:pan-y;box-shadow:0 7px 0 #2c171288;animation:sobe .5s}
+@keyframes sobe{from{opacity:0;transform:translateY(24px)}}
+#cartao h2{color:#1f5a4b;font-size:28px}#cfala{font:400 19px/1.3 Kalam,cursive;margin:7px 0 9px}
+#clista{list-style:none;margin:0 0 14px;padding:0;font-weight:400;font-size:16.5px;line-height:1.35}#clista li{margin-top:3px}#clista em{font:400 27px/1.1 Titan,Baloo,sans-serif;margin-right:6px}#clista b{color:#a3231f}
+#cseguir{color:var(--creme);width:100%}#cartao .dupla{margin:14px 0 0}
+#aviso{left:0;right:0;bottom:calc(var(--bs) + 26px);margin:auto;width:max-content;max-width:88%;background:var(--creme);color:var(--tinta);border:3px solid var(--tinta);border-radius:99px;padding:7px 18px;opacity:0;pointer-events:none;transition:opacity .3s;font-size:16px}#aviso.on{opacity:1}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .ops{display:flex;gap:6px;justify-content:center}
@@ -48,26 +94,30 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #pausa h2{margin:0;font:400 38px Titan,Baloo,sans-serif}
 #pausa>button{min-width:220px;min-height:52px;border-radius:99px;border:3px solid var(--tinta);font-size:20px}
 #seguir{background:var(--lenco)}#largar{background:var(--creme);color:var(--tinta)}
-#cume{inset:calc(var(--ts) + 13vh) 20px auto;text-align:center}
-#cume *{opacity:0;transition:opacity 1.4s}#cume .on{opacity:1}
-#cume b{display:block;font:400 38px/1.1 Titan,Baloo,sans-serif}
-#cume #tempo{margin-top:12px;font-size:20px;opacity:1}
-#cume p{margin:10px 0 0;font:400 22px/1.3 Kalam,cursive;color:var(--tinta);display:inline-block;background:#fff3d3e6;border-radius:12px;padding:8px 18px}
+#cume{inset:calc(var(--ts) + 11vh) 20px auto;text-align:center}
+#cume p{opacity:0;transition:opacity 1.6s;margin:0;font:400 25px/1.3 Kalam,cursive;color:var(--tinta);display:inline-block;background:#fff3d3e6;border-radius:12px;padding:9px 20px}#cume p.on{opacity:1}
+#hud.fruta #crono::after{content:"";display:inline-block;width:17px;height:17px;margin-left:5px;border-radius:50%;background:#ff8a3a;border:2.5px solid var(--tinta);vertical-align:-1px}
 [hidden]{display:none!important}
-@media(max-width:350px){.ops{gap:4px}.ops button{font-size:12.5px;padding:4px 8px}}
-@media(max-height:560px){h1{font-size:34px}.nota p{font-size:16px}}
-@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+@media(max-width:350px){#hud{font-size:20px;padding-left:30px}#cseguir{font-size:18px;padding:6px 10px}#cartao .dupla button{font-size:14px;padding:4px}.ops{gap:4px}.ops button{font-size:12.5px;padding:4px 8px}}
+@media(max-height:480px){#diario,#qoficio{display:none}#comecar{padding:6px 20px;min-width:0;margin-bottom:8px}#quem{margin-top:auto}.menu button{min-width:0;padding:2px 10px;font-size:14px}#hud{font-size:16px}#hud span{min-width:0}#cartao{top:6px;max-height:calc(100% - 14px);left:4px;right:4px;padding:10px}.nota{left:8px;right:8px;padding:6px 10px}#dica{font-size:14px;bottom:12px}#pausa{gap:8px;padding:6px}#pausa .ops{flex-wrap:wrap}}
+@media(max-height:620px){h1{font-size:28px}.nota p{font-size:16px}#diario{margin-top:8px}#diario span{font-size:16px}#comecar{margin-bottom:9px}#quem{margin-bottom:6px}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 </style></head><body>
 <div id="palco"><canvas id="tela" aria-label="Um macaco escalando uma montanha"></canvas>
 <div id="hud" hidden><span id="setor" class="contorno">01 / 10</span><span id="crono" class="contorno">0:00,0</span><span id="metros" class="contorno">0 m</span></div>
 <button id="bpausa" aria-label="Pausar" hidden><svg viewBox="0 0 22 24" fill="#fff3d3" stroke="#2c1712" stroke-width="2"><rect x="2" y="2" width="7" height="20" rx="3"/><rect x="13" y="2" width="7" height="20" rx="3"/></svg></button>
 <div id="frase" class="nota" aria-live="polite"><b></b><p></p></div>
 <div id="dica" aria-live="polite"><span></span></div>
-<div id="cume" hidden><b class="contorno">1.000 m • Cume</b><p>A pedra desceu. Eu posso ficar.</p><div id="tempo" class="contorno"></div></div>
-<div id="inicio"><h1 class="contorno">Climbing<br>Monkeys</h1><div id="diario"></div><button id="comecar">Toque para subir</button>
-<div class="ops"><button data-op="musica" aria-pressed="true">Música</button><button data-op="sons" aria-pressed="true">Sons</button><button data-op="calmo" aria-pressed="false">Menos movimento</button></div></div>
+<div id="cume" hidden><p>A pedra desceu.<br>Eu posso ficar.</p></div>
+<div id="legenda" class="contorno">O serviço começa quando a mão encontra a pedra.</div>
+<div id="inicio"><div id="saldo"></div><h1 class="contorno">Climbing<br>Monkeys</h1><div id="diario" aria-live="polite"></div>
+<div id="quem"><button class="seta" id="qantes" aria-label="Macaco anterior"><svg viewBox="0 0 24 24" fill="#fff3d3" stroke="#2c1712" stroke-width="2" stroke-linejoin="round"><path d="M17 3v18L4 12z"/></svg></button><button id="qual"><span id="qnome"></span><span id="qoficio"></span></button><button class="seta" id="qdepois" aria-label="Próximo macaco"><svg viewBox="0 0 24 24" fill="#fff3d3" stroke="#2c1712" stroke-width="2" stroke-linejoin="round"><path d="M7 3v18l13-9z"/></svg></button></div>
+<button id="comecar">Subir</button><div class="menu"><button id="bfases">Fases</button><button id="boficina">Oficina</button><button id="bajustes">Ajustes</button></div></div>
+<div id="cartao" role="dialog" aria-labelledby="ctitulo" hidden><h2 id="ctitulo"></h2><p id="cfala"></p><ul id="clista"></ul><button id="cseguir"></button><div class="dupla"><button id="cfogo">Fogueira</button><button id="cdesafio">Desafiar amigo</button></div></div>
+<div id="painel" role="dialog" aria-labelledby="ptitulo" hidden><header><h2 id="ptitulo"></h2><button id="pfechar" aria-label="Fechar"><svg viewBox="0 0 22 22" stroke="#fff3d3" stroke-width="4" stroke-linecap="round"><path d="M3 3l16 16M19 3L3 19"/></svg></button></header><div id="pcorpo"></div></div>
+<svg class="simb" aria-hidden="true"><symbol id="arruela" viewBox="0 0 24 24"><path d="M12 1.5l9 5.2v10.6l-9 5.2-9-5.2V6.700z" fill="#ffc94a" stroke="#2c1712" stroke-width="2" stroke-linejoin="round"/><path d="M6 8.200l6-3.500" stroke="#fff3c0" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="4" fill="#7a4a1a" stroke="#2c1712" stroke-width="2"/></symbol><symbol id="fruta" viewBox="0 0 24 24"><circle cx="11.500" cy="14" r="8.500" fill="#ff8a3a" stroke="#2c1712" stroke-width="2"/><path d="M12 6c0-4 5-5 9-4-1 4-5 6-9 4z" fill="#6fae3a" stroke="#2c1712" stroke-width="1.800" stroke-linejoin="round"/><path d="M6.500 13c.4-2 1.600-3 3-3.400" stroke="#ffe0b0" stroke-width="2" stroke-linecap="round" fill="none"/></symbol></svg>
 <div id="pausa" hidden><h2>Pausa</h2><button id="seguir">Continuar</button><button id="largar">Voltar à fogueira</button>
-<div class="ops"><button data-op="musica" aria-pressed="true">Música</button><button data-op="sons" aria-pressed="true">Sons</button><button data-op="calmo" aria-pressed="false">Menos movimento</button></div></div>
-</div>
-<script src="js/config.js"></script><script src="js/parede.js"></script><script src="js/arte.js"></script><script src="js/som.js"></script><script src="js/jogo.js"></script>
+<div class="ops"><button data-f="op" data-v="musica" data-op="musica" aria-pressed="true">Música</button><button data-f="op" data-v="sons" data-op="sons" aria-pressed="true">Sons</button><button data-f="op" data-v="calmo" data-op="calmo" aria-pressed="false">Menos movimento</button></div></div>
+<div id="aviso" role="status"></div></div>
+<script src="js/config.js"></script><script src="js/roteiro.js"></script><script src="js/rotas.js"></script><script src="js/parede.js"></script><script src="js/arte.js"></script><script src="js/cenas.js"></script><script src="js/pecas.js"></script><script src="js/roupas.js"></script><script src="js/macacos.js"></script><script src="js/som.js"></script><script src="js/jogo.js"></script>
 </body></html>

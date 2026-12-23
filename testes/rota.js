@@ -1,9 +1,9 @@
-// Prova que a parede é justa: node testes/rota.js
+// Prova que a parede é justa: node testes/rota.js [fase de 1 a 7; sem nada, confere todas]
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ler = f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8');
 const c = { module: {} }; vm.createContext(c);
-vm.runInContext(ler('config.js') + ler('parede.js') + ';this.CFG=CFG', c);
-const { AGARRAS, impulso, passoFisica, alcanca, pontoDaMao, PASSO } = c.module.exports, CFG = c.CFG;
+vm.runInContext(ler('config.js') + ler('rotas.js') + ler('parede.js') + ';this.CFG=CFG', c);
+const { AGARRAS, montarFase, impulso, passoFisica, alcanca, pontoDaMao, PASSO } = c.module.exports, CFG = c.CFG;
 let erros = 0; const falha = t => { erros++; console.log('ERRO', t); };
 
 // Tempo (s) em que a mão alcança o alvo
@@ -12,6 +12,7 @@ function janela(x0, y0, carga, arr, alvo) {
   for (let t = 0; t < 2.2; t += PASSO) { passoFisica(o); if (o.vy > 0 && o.y > alvo.y + CFG.alcanceY) break; if (alcanca(alvo, o.x, o.y)) melhor = Math.max(melhor, ++n); else n = 0; }
   return melhor * PASSO;
 }
+function conferir(F) { montarFase(F); console.log(`FASE ${F + 1}`);
 // Quantas combinações de carga e mira dão pelo menos 0,2 s para tocar
 const memo = new Map();
 function folga(de, para) {
@@ -35,7 +36,7 @@ for (let i = 1; i < verdes.length; i++) {
 }
 for (let s = 0; s < 10; s++) {
   const l = linhas.filter(l => l.de >= s * 100 && l.de < s * 100 + 100);
-  console.log(`setor ${s + 1}: ${l.length} saltos, folga média ${(l.reduce((a, b) => a + b.pct, 0) / l.length).toFixed(1)}%, menor ${Math.min(...l.map(a => a.pct)).toFixed(1)}%`);
+  if (process.argv[2]) console.log(`estágio ${s + 1}: ${l.length} saltos, folga média ${(l.reduce((a, b) => a + b.pct, 0) / l.length).toFixed(1)}%, menor ${Math.min(...l.map(a => a.pct)).toFixed(1)}%`);
 }
 // Áreas de contato nunca se sobrepõem
 for (const a of AGARRAS) for (const b of AGARRAS) if (a.id < b.id
@@ -49,8 +50,10 @@ for (const y of seguras.filter(h => h.tipo === 'amarela' && !h.rota)) {
   let ganho = 0;
   for (const a of verdes.filter(v => v.m < y.m && y.m - v.m < 40)) for (const b of verdes.filter(v => v.m > y.m && v.m - y.m < 40))
     ganho = Math.max(ganho, passos(a, b, false) - passos(a, b, true));
-  console.log(`amarela ${y.m} m economiza ${ganho}`);
   if (ganho < 1) falha(`amarela ${y.m} não economiza salto`);
 }
-console.log(`${verdes.length} na rota, ${verdes.filter(h => h.amp).length} móveis, ${verdes.filter(h => h.tipo === 'amarela').length} que racham, última em ${verdes.at(-1).m} m`, erros ? `${erros} erro(s)` : 'TUDO CERTO');
+console.log(`${verdes.length} na rota, ${verdes.filter(h => h.amp).length} móveis, ${verdes.filter(h => h.tipo === 'amarela').length} que racham, última em ${verdes.at(-1).m} m`);
+}
+for (const F of process.argv[2] ? [+process.argv[2] - 1] : [0, 1, 2, 3, 4, 5, 6]) conferir(F);
+console.log(erros ? `${erros} erro(s)` : 'TUDO CERTO');
 process.exit(erros ? 1 : 0);
