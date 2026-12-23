@@ -1,6 +1,7 @@
-// Os seis macacos: a pintura inteira, em 18 quadros (0-7 parado, 8-10 agachando, 11-13 subindo, 14-17 caindo).
-// (0,0) é o ponto onde o macaco pisa. assets/m/<id>.webp é o do jogo; <id>-g.webp, o de perto (6 quadros parado); -l é o lenço.
-const CEL = 356, CELG = 560, ESC_M = .4, ATLAS = {}, PERTO = {}, LENCO = {}, VIRADO = { marreta: 1 };
+// Os seis macacos. Na escalada: 6 poses pintadas e intermediários, 41 quadros (js/quadros.js):
+// 0-9 pendurado, 10-11 piscando, 12-16 carga, 17-21 salto, 22-25 alcance, 26-27 e 28-33 queda, 34-40 pegada e volta.
+// (0,0) é o ponto da pedra, entre as duas mãos. assets/m/<id>.webp é a folha; <id>-g.webp, o macaco em pé (6 quadros); -l é o lenço.
+const CELG = 560, ESC_M = .28, RES_M = .7, ATLAS = {}, PERTO = {}, LENCO = {}, VIRADO = { marreta: 1 };
 const atlasDe = (id, g) => (g ? PERTO : ATLAS)[id] ||= imagem(`m/${id}${g ? '-g' : ''}.webp`), mascara = (id, g) => imagem(`m/${id}${g ? '-g' : ''}-l.webp`);
 const prontoMacaco = id => pronta(atlasDe(id)) && pronta(mascara(id));
 function pintado(id, g, cor) { // troca só a cor do lenço
@@ -9,9 +10,14 @@ function pintado(id, g, cor) { // troca só a cor do lenço
   x.globalCompositeOperation = 'color'; x.fillStyle = cor; x.fillRect(0, 0, W, H); const c3 = rgb(cor), lum = (c3[0] * .3 + c3[1] * .59 + c3[2] * .11) / 255; x.globalCompositeOperation = lum > .36 ? 'overlay' : 'multiply'; x.globalAlpha = Math.min(.9, Math.abs(lum - .36) * 1.9); x.fillRect(0, 0, W, H); if (lum > .55) { x.globalCompositeOperation = 'screen'; x.globalAlpha = (lum - .5) * .9; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; so();
   const [cv, c] = tela(W, H, 1); c.drawImage(im, 0, 0); c.drawImage(l, 0, 0); LENCO[k] = { cor, cv }; return cv;
 }
-function macaco(c, id, q, cor, vulto) { // no tamanho do jogo: uns 104 de altura
-  const im = pintado(id, 0, cor); if (!im) return; const t = CEL * ESC_M; c.drawImage(im, q % 6 * CEL, (q / 6 | 0) * CEL, CEL, CEL, -t * APOIO[id][0], -t * .86, t, t);
+function macaco(c, id, q, cor) { // pendurado: uns 134 da mão ao pé
+  const im = pintado(id, 0, cor); if (!im) return; const Q = QUADROS[id], [x, y, w, h, dx, dy] = Q.q[q], e = ESC_M / RES_M; c.drawImage(im, x, y, w, h, dx * e + Q.m * ESC_M, dy * e, w * e, h * e);
 }
+const peitoDe = (id, q) => { const Q = QUADROS[id]; return [(Q.p[q][0] + Q.m) * ESC_M, Q.p[q][1] * ESC_M]; };
+// Escolhe o quadro pelo tempo: lista de [até quando, quadro]
+const naLista = (l, t) => { for (const [f, q] of l) if (t < f) return q; return -1; };
+const PEGA = [[.03, 34], [.07, 35], [.27, 36], [.33, 37], [.38, 38], [.43, 39], [.49, 40]], SOBE = [[.03, 17], [.055, 18], [.13, 19], [.17, 20], [.21, 21]], CAINDO = [[.05, 26], [.1, 27]];
+const parado = t => { const q = (t * 9 | 0) % 10, volta = t * .9 | 0; return volta % 3 === 1 && q === 2 ? 10 : volta % 5 === 3 && q === 7 ? 11 : q; };
 const VULTO = {};
 function macacoPerto(c, id, t, alt, cor, vulto) { // alt = altura do macaco na tela; mistura os quadros para respirar macio
   let im = pintado(id, 1, cor); if (!im) return false;
