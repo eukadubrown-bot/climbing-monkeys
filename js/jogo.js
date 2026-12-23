@@ -134,7 +134,7 @@ const Jogo = (() => {
     let total = null; if (completa()) { base += crono; if (FASE < 6) { salvo.corrida = { f: FASE + 1, t: base, fr: comFruta }; l.push(`Subida completa: ${relogio(base)}`); } else { total = base; const a = salvo.completa; if (!a || base < a.t) salvo.completa = { t: base, fr: comFruta }; salvo.corrida = null; l.push(`<b>Subida completa: ${relogio(base)}</b>`); } crono = 0; }
     if (d && (d.f === FASE && F.t <= d.t || d.f === 7 && total !== null && total <= d.t)) { l.push('<b>Desafio vencido!</b>'); salvo.desafio = null; }
     quemChegou(() => { salvo.cumes++; salvo.recorde = Math.max(salvo.recorde, FASE * 1000 + 1000); if (!salvo.tops.includes(quem())) salvo.tops.push(quem()); }); if (!completa() && FASE < 6) salvo.fase = FASE + 1; salvar(); ultima = FASES[FASE].fecha; detalhe = '';
-    hud(true); ir('cume'); tempoCume = 0; amarrando = 0; toque = null; Som.efeito('verde'); folhas(m.x, m.y, 9, '#8cc63a'); $('#bpausa').hidden = true; $('#frase').classList.remove('on'); dica('');
+    hud(true); ir('cume'); pePlato = H * .74; tempoCume = 0; amarrando = 0; toque = null; Som.efeito('verde'); folhas(m.x, m.y, 9, '#8cc63a'); $('#bpausa').hidden = true; $('#frase').classList.remove('on'); dica('');
     $('#ctitulo').textContent = FASE < 6 ? `Fase ${FASE + 1} concluída` : '7.000 m'; $('#cfala').textContent = FASES[FASE].fecha; $('#clista').innerHTML = l.map(x => `<li>${x}</li>`).join(''); $('#cseguir').textContent = FASE < 6 ? `Seguir: ${FASES[FASE + 1].nome}` : 'Voltar à fogueira'; $('#cfogo').hidden = FASE === 6; cartaoDesafio = total !== null ? [7, salvo.completa.t] : [FASE, F.t];
     $('#cume').hidden = false; $('#cume p').classList.remove('on');
   }
@@ -187,7 +187,7 @@ const Jogo = (() => {
     }
     if (est === 'cume') atualizarCume(dt);
     // Câmera: acompanha a subida e espera na descida
-    if (est !== 'fogueira' && est !== 'abertura') { let a = m.y - H * CFG.alturaMao; if (est === 'cume') a = TOPO - H * .74; if (est === 'preso' || est === 'cume') camY += (a - camY) * Math.min(1, dt * (est === 'cume' ? 1.6 : 4.5)); else if (est === 'ar' && a < camY) camY += (a - camY) * Math.min(1, dt * 5.5); }
+    if (est !== 'fogueira' && est !== 'abertura') { let a = m.y - H * CFG.alturaMao; if (est === 'cume') a = TOPO - pePlato; if (est === 'preso' || est === 'cume') camY += (a - camY) * Math.min(1, dt * (est === 'cume' ? 1.6 : 4.5)); else if (est === 'ar' && a < camY) camY += (a - camY) * Math.min(1, dt * 5.5); }
     if (est === 'preso' || est === 'ar') hud();
     const lar = est === 'fogueira' || est === 'abertura' || est === 'espera', alt = lar ? 0 : grampo(-(camY + H * CFG.alturaMao) / CFG.pxPorMetro, 0, 999.9);
     Som.setor(alt / 100 | 0); Som.ambiente({ pos: alt / 100, fogueira: lar ? 1 : 0, quieto: est === 'cume' && FASE === 6 && tempoCume > 7 && tempoCume < 10 ? 1 : 0, queda: est === 'queda' ? Math.min(1, .25 + tEst / .9) : 0 }, dt);
@@ -210,13 +210,15 @@ const Jogo = (() => {
   }
   // No fim de cada fase, um acampamento; aos 7.000 m, a trava: a pedra desce e a plataforma sobe
   let pedraFim = null, plat = 0; const TF = 8.2;
+  let pePlato = 0; // altura da tela onde fica o topo: desce se o cartão for tampar o macaco
+  function abrirCartao() { const k = $('#cartao'); k.hidden = false; pePlato = Math.max(H * .74, Math.min(H - 26, (k.offsetTop + k.offsetHeight) * W / palco.clientWidth + 134)); }
   function atualizarCume(dt) {
     const a = tempoCume, t = tempoCume += dt, passou = k => a < k && t >= k;
     if (passou(.01)) { pedraFim = { x: 186, y: TOPO - 30, vx: 0, vy: 0, a: 0 }; plat = 0; }
-    if (FASE < 6) { if (passou(2.9)) { Som.efeito('medalha'); $('#cartao').hidden = false; } return; }
+    if (FASE < 6) { if (passou(2.9)) { Som.efeito('medalha'); abrirCartao(); } return; }
     if (passou(2)) { Som.efeito('trava'); poeira(312, TOPO - 40, 4, '#e8d8c0'); } if (passou(3.3)) Som.efeito('trava'); if (passou(3.6)) Som.efeito('pedrinha');
     if (t > 3.4) { const p = pedraFim; if (p.x > bordaX(TOPO + 12) - 14) p.vx -= 34 * dt; else { p.vy += 240 * dt; p.vx *= 1 - dt * 1.4; } p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.vx * dt / 30; plat = grampo((t - 4.8) / 2.8, 0, 1); plat = plat * plat * (3 - 2 * plat); }
-    if (passou(7.6)) { Som.efeito('trava'); Som.fase(0); } if (passou(TF + 4)) $('#cume p').classList.add('on'); if (passou(TF + 9)) { $('#cartao').hidden = false; Som.efeito('medalha'); }
+    if (passou(7.6)) { Som.efeito('trava'); Som.fase(0); } if (passou(TF + 4)) $('#cume p').classList.add('on'); if (passou(TF + 9)) { abrirCartao(); Som.efeito('medalha'); }
   }
 
   // ---- Caches de desenho ----

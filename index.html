@@ -9,10 +9,11 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="preload" href="assets/fogueira.webp" as="image"><link rel="preload" href="assets/ui/placa.webp" as="image">
 <style>
-@font-face{font-family:Titan;src:url(assets/titan.woff2) format("woff2");font-display:swap}
+/* sem os algarismos: o 1 da Carter parece um I, então os números vêm da Baloo */
+@font-face{font-family:Carter;src:url(assets/carter.woff2) format("woff2");font-display:swap;unicode-range:U+20-2F,U+3A-FF,U+2013-2026}
 @font-face{font-family:Baloo;src:url(assets/baloo.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Kalam;src:url(assets/kalam.woff2) format("woff2");font-display:swap}
-:root{--titulo:Titan,Baloo,sans-serif;--creme:#fff3d3;--tinta:#21142b;--lenco:#c92328;--ts:env(safe-area-inset-top,0px);--bs:env(safe-area-inset-bottom,0px);color-scheme:dark}
+:root{--titulo:Carter,Baloo,sans-serif;--creme:#fff3d3;--tinta:#21142b;--lenco:#c92328;--ts:env(safe-area-inset-top,0px);--bs:env(safe-area-inset-bottom,0px);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#3d2f5c;color:var(--creme);font:700 17px/1.3 Baloo,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body{transition:background 2s}
@@ -139,6 +140,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-height:700px){#comecar{min-height:70px;padding:8px 40px 10px;font-size:25px}.menu button{height:70px;padding-top:28px;font-size:16px}#diario span{font-size:16px;padding:10px 22px}h1{width:min(60vw,30vh);margin-top:-34px}#qual{padding:7px 22px 8px}}
 @media(max-height:620px){h1{width:min(52vw,26vh)}#diario{margin-top:7px}#diario span{font-size:15px;padding:8px 20px 9px}#qoficio{display:none}#comecar{min-height:58px;padding:4px 40px 7px;font-size:23px}.menu button{height:60px;padding-top:24px;font-size:15px}#quem{margin-bottom:0}}
 @media(max-height:480px){h1{width:34vh;margin-top:-30px}#hud{font-size:16px;height:40px;line-height:39px}#bpausa{top:calc(var(--ts) + 4px)}.menu button{height:54px;padding:20px 6px 0;width:90px}#comecar{min-height:52px;font-size:20px}#qnome{font-size:18px}#qual{padding:6px 14px}}
+#cseguir{padding:8px 30px 10px;font-size:18.5px}
+@media(max-height:800px){#cartao{top:calc(var(--ts) + 58px);padding:20px 22px 17px}#cartao h2{font-size:25px}#cfala{font-size:17px;line-height:1.22;margin:4px 0 6px}#clista{font-size:15.5px;line-height:1.28;margin-bottom:9px}#clista em{font-size:24px}#cseguir{min-height:56px}#cartao .dupla{margin-top:8px}#cartao .dupla button{min-height:46px}}
+@media(max-width:350px){#cseguir{font-size:16px;padding:6px 24px 8px}.peca{gap:7px;padding:13px 10px 14px}.peca .desenho{width:44px;height:44px}.peca .desenho .ic{width:34px;height:34px}.peca button{min-width:66px;padding:8px 8px 9px;font-size:14px}}
+#cseguir,.grande,#seguir,#largar,.mini,.solto,.dupla button,.peca button{font-family:var(--titulo);font-weight:400}
 [hidden]{display:none!important}
 @media(max-width:350px){#hud{font-size:20px;padding-left:30px}#cseguir{font-size:18px;padding:6px 10px}#cartao .dupla button{font-size:14px;padding:4px}.ops{gap:4px}.ops button{font-size:12.5px;padding:4px 8px}}
 @media(max-height:480px){#diario,#qoficio{display:none}#comecar{padding:6px 20px;min-width:0;margin-bottom:8px}#quem{margin-top:auto}.menu button{min-width:0;padding:2px 10px;font-size:14px}#hud{font-size:16px}#hud span{min-width:0}#cartao{top:6px;max-height:calc(100% - 14px);left:4px;right:4px;padding:10px}.nota{left:8px;right:8px;padding:6px 10px}#dica{font-size:14px;bottom:12px}#pausa{gap:8px;padding:6px}#pausa .ops{flex-wrap:wrap}}
