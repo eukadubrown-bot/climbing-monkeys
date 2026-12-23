@@ -1,0 +1,4 @@
+folhas/
+__pycache__/
+*.pkl
+*.jpg
