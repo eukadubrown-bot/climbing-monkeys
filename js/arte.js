@@ -100,7 +100,13 @@ function pedacoParede(n, s) { // pedaço n cobre y de n*ALT a (n+1)*ALT
 // ---- Agarras ---- (os pés pisam em y = 60; o centro fica em x = larg/2)
 const SP = { topo: 60, alt: 170, lado: 34 }, VERDES = ['v1', 'v2', 'v4', 'v5', 'v6', 'v8'], AMARELAS = ['a0', 'a2', 'a3'];
 function peca(c, nome, x, y, w, h) { const q = PEDRAS[nome]; c.drawImage(imagem('pedras.webp'), q[0], q[1], q[2], q[3], x, y, w, h ?? w * q[3] / q[2]); }
-function agarra(h, s) {
+function agarraNova(h, s, ruim) { // apoios das fases novas: a borda de cima fica na linha da mão
+  const nome = ruim ? 'trilho2' : h.arte; if (nome === 'suspensa') { const L = h.w + SP.lado * 2, [cv, c] = tela(L, SP.alt + 60, s), e = (h.w + 30) / 372; if (!pronta(imagem('p/mecanismos.webp'))) cv.falta = 1; desenhaPeca(c, nome, L / 2, SP.topo + 60 - 78 * e, e); return [cv, L, 60]; }
+  const L = h.w + SP.lado * 2, [cv, c] = tela(L, SP.alt, s), linha = { molhada: -60, molhadinha: -68, seca: -52, forja: -88, trilho: -102, trilho2: -96 }[nome], kx = (h.w + 30) / (nome === 'molhadinha' ? 210 : 420), ky = Math.min(Math.sqrt(kx * .4), kx * 1.35);
+  if (!pronta(imagem('p/apoios.webp'))) cv.falta = 1; c.save(); c.translate(L / 2, SP.topo); c.scale(kx, ky); desenhaPeca(c, nome, 0, -linha, 1); c.restore(); return [cv, L, 0];
+}
+function agarra(h, s, ruim) {
+  if (h.arte) { const [cv, L, sobe] = agarraNova(h, s, ruim), [br, b] = tela(L, SP.alt + sobe, s); b.drawImage(cv, 0, 0, L, SP.alt + sobe); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#fffbd0'; b.fillRect(0, 0, L, SP.alt + sobe); return { cv, br, L, sobe }; }
   const L = h.w + SP.lado * 2, [cv, c] = tela(L, SP.alt, s), r = semente(h.id * 97 + 11 + FASE * 31), i = setorDe(h.m), inv = r() < .5 ? -1 : 1;
   if (!pronta(imagem('pedras.webp'))) cv.falta = 1;
   else {
@@ -111,5 +117,5 @@ function agarra(h, s) {
   }
   // Silhueta clara para o realce da borda
   const [br, b] = tela(L, SP.alt, s); b.drawImage(cv, 0, 0, L, SP.alt); b.globalCompositeOperation = 'source-in'; b.fillStyle = h.tipo === 'vermelha' ? '#ffb0a0' : '#fffbd0'; b.fillRect(0, 0, L, SP.alt);
-  return { cv, br, L };
+  return { cv, br, L, sobe: 0 };
 }
