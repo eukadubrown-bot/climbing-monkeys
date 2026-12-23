@@ -85,30 +85,25 @@ const FOGUEIRA = {
   nevoa: ['A caldeira me alcançou. Deve estar em dia com o próprio prazo.', 'O vapor cobriu a agarra. Esperei demais pra escolher outra.', 'Saí da névoa com o lenço úmido e o mesmo serviço.', 'A máquina trabalhou mais rápido que eu. Hoje.', 'Nem toda nuvem vem do céu. Essa vem com barulho.', 'O caminho desapareceu atrás de mim. Sobrou a fogueira.', 'O relógio da caldeira não sabe quanto tempo leva respirar.', 'O vapor passou. A brasa aqui embaixo não apagou.', 'O cano soprou. Eu devia ter ouvido na primeira vez.', 'A névoa fechou a oficina. Amanhã ela abre sem perguntar.'],
 };
 const RESGATE = ['Ainda tinha uma fruta na bolsa.', 'Um último salto por conta do pomar.', 'A fruta entrou no serviço. Obrigado, vila.', 'Voltei antes de chegar lá embaixo.', 'Usei a reserva. Agora vou de mão firme.'];
-const MACACOS = [ // pede: Prestígio acumulado (gastar não tranca de novo)
-  { id: 'tico', nome: 'Tico', pede: 0, oficio: 'Conserta cabos', texto: 'O original. Guarda todo pedaço de corda: até o mais curto já serviu pra alguma coisa.' },
-  { id: 'dourado', nome: 'Dourado', pede: 200, oficio: 'Mico-leão, afia ferramentas', texto: 'Cuida da juba e do fio das ferramentas. Nunca descobre qual dos dois toma mais tempo.' },
-  { id: 'no', nome: 'Nó', pede: 500, oficio: 'Macaco-aranha, faz amarrações', texto: 'Tem braço pra alcançar tudo. Mesmo assim, guarda o parafuso que caiu fora de alcance.' },
-  { id: 'soba', nome: 'Soba', pede: 1000, oficio: 'Macaco-japonês, restaura bancos', texto: 'Lixa madeira ouvindo o vento. Já consertou o próprio banco três vezes, por gosto.' },
-  { id: 'prego', nome: 'Prego', pede: 1800, oficio: 'Macaco-prego, coleciona arruelas', texto: 'Brinco no lugar, arruelas no bolso. Gosta de comparar roscas e nunca joga uma fora.' },
-  { id: 'cinza', nome: 'Cinza', pede: 3000, oficio: 'Langur, desenha plantas', texto: 'Faz desenhos precisos no verso dos papéis. Esquece de numerar o lado que importa.' },
-  { id: 'mandu', nome: 'Mandu', pede: 4500, oficio: 'Mandril, pinta placas', texto: 'Pinta avisos com paciência. Uma vez escreveu devagar e levou a tarde inteira literalmente.' },
+// Entidades do garagismo (documento do Kadu). setor: qual setor alcançar, em qualquer fase.
+const MACACOS = [
+  { id: 'garagista', nome: 'Garagista', lema: 'A Revolta', pede: 'Disponível desde o início', texto: ['Na base da montanha havia uma placa. “Toda tentativa de subida terminará exatamente aqui.”', 'Garagista subiu. Caiu de cara na terra, bem onde a placa tinha previsto.', 'Cuspiu um dente, pegou um pedaço de carvão e acrescentou uma linha.', '“Horário de funcionamento das seis às seis. Aos domingos também.”'] },
+  { id: 'faisca', nome: 'Faísca', lema: 'A Criação', setor: 3, pede: 'Alcance o setor 3', texto: ['A cada queda, Faísca desenhava na parede a curva do salto que tinha errado. Um dia, acabou o carvão.', 'Deu uns passos pra trás. Onde os riscos se cruzavam, viu um caminho que nunca tinha tentado.', 'Foi por ali que chegou à cachoeira. Até hoje, quem passa por baixo dela sai com uma orelha preta.'] },
+  { id: 'gambiarra', nome: 'Gambiarra', lema: 'A Improvisação', setor: 5, pede: 'Alcance o setor 5', texto: ['Gambiarra chegou à garganta da chuva com dois metros de corda e um buraco de três.', 'Amarrou o mosquetão na ponta do rabo, tomou distância e se lançou. Do outro lado, ouviu alguém perguntar se aquilo era seguro.', '“Na volta eu descubro.”', 'Passou o resto da tarde procurando outro caminho pra descer.'] },
+  { id: 'marreta', nome: 'Marreta', lema: 'A Persistência', setor: 7, pede: 'Alcance o setor 7', texto: ['Havia uma agarra que Marreta errava por um dedo. Depois de um mês, já dava pra reconhecer a queda dele pelo som.', 'Certa manhã, o vale ficou quieto. Lá em cima, pendurado por uma mão, Marreta olhava pra ponta dos dedos.', 'Na pedra, de tanto ele raspar a unha, tinha nascido um sulco.'] },
+  { id: 'ferrugem', nome: 'Ferrugem', lema: 'A Experiência', cume: 1, pede: 'Chegue ao cume', texto: ['Quando era novo, Ferrugem dava um nó na corda a cada queda. Anos depois, a corda já mal dava a volta no ombro.', 'Um aprendiz perguntou quantas vezes ele tinha caído.', 'Ferrugem apalpou o primeiro nó e sorriu.', '“Aqui eu aprendi que pedra oca canta. Quer ouvir?”'] },
+  { id: 'monge', nome: 'Monge', lema: 'A Transcendência', todos: 1, pede: 'Conquiste o cume com os outros cinco', texto: ['Dizem que o Monge foi o primeiro a escalar a montanha. Também dizem que foi ele quem a colocou ali.', 'Ninguém sabe quantas vezes caiu. Ninguém sabe quantas vezes chegou ao topo.', 'Um dia, os outros cinco o encontraram no cume. Garagista perguntou por que ele ainda subia.', 'O Monge sorriu. Deu um passo no vazio.', 'Quando chegaram à base, ele já tinha acendido a fogueira. Havia lugar para seis.'] },
 ];
-const ROUPAS = [ // lugar: só cabe uma peça em cada
-  { id: 'bone', nome: 'Boné de Oficina', lugar: 'cabeca', preco: 80, tipo: 'Comum', texto: 'Aba firme, tecido gasto. A garantia acabou antes do boné.' },
-  { id: 'viseira', nome: 'Viseira de Pano', lugar: 'cabeca', preco: 80, tipo: 'Comum', texto: 'Protege do sol. Contra prazo, ainda não testaram.' },
-  { id: 'avental', nome: 'Avental Remendado', lugar: 'corpo', preco: 100, tipo: 'Comum', texto: 'Três bolsos. Nenhum guarda a peça que você procura.' },
-  { id: 'colete', nome: 'Colete Garagista', lugar: 'corpo', preco: 120, tipo: 'Comum', texto: 'Costurado com retalho. A etiqueta também é remendo.' },
-  { id: 'munhequeira', nome: 'Munhequeira Crua', lugar: 'pulso', preco: 80, tipo: 'Comum', texto: 'Absorve suor e reclamações sem fazer distinção.' },
-  { id: 'chapeu', nome: 'Chapéu de Feira', lugar: 'cabeca', preco: 100, tipo: 'Comum', texto: 'Comprado por um Prestígio e uma boa conversa.' },
-  { id: 'bolsa', nome: 'Bolsa de Parafusos', lugar: 'cinto', preco: 160, tipo: 'Rara', texto: 'Serve pra levar um monte de nada que um dia serve.' },
-  { id: 'oculos', nome: 'Óculos de Forja', lugar: 'olhos', preco: 180, tipo: 'Rara', texto: 'Dois vidros queimados pelo sol. Um foi polido no almoço.' },
-  { id: 'cinturao', nome: 'Cinturão de Sucata', lugar: 'cinto', preco: 180, tipo: 'Rara', texto: 'Tem uma fivela que era de outra coisa. Funcionou igual.' },
-  { id: 'jaqueta', nome: 'Jaqueta de Chuva', lugar: 'corpo', preco: 220, tipo: 'Rara', texto: 'A água escolhe entrar pela única costura nova.' },
-  { id: 'caneleiras', nome: 'Caneleiras de Couro', lugar: 'pernas', preco: 160, tipo: 'Rara', texto: 'Feitas com um cinto velho que já segurou calça e porta.' },
-  { id: 'capacete', nome: 'Capacete do Mestre', lugar: 'cabeca', preco: 320, tipo: 'Lendária', texto: 'Tem o nome de três donos e espaço para mais um.' },
-  { id: 'capa', nome: 'Capa de Lona', lugar: 'costas', preco: 400, tipo: 'Lendária', texto: 'Foi toldo de uma oficina. Agora acompanha o serviço.' },
-  { id: 'broche', nome: 'Broche da Estação', lugar: 'peito', preco: 360, tipo: 'Lendária', texto: 'Uma arruela polida com a marca da primeira viagem.' },
+const LENCOS = [ // a cor vazia é a da pintura original
+  { id: 'origem', nome: 'Lenço de Origem', cor: '', mostra: '#c9282a', preco: 0, tipo: 'Comum', texto: 'Veio com o serviço. Ninguém achou a nota.' },
+  { id: 'chuva', nome: 'Lenço de Chuva', cor: '#2f6fc4', preco: 80, tipo: 'Comum', texto: 'Secou no varal da garganta. Quase.' },
+  { id: 'musgo', nome: 'Lenço de Musgo', cor: '#3f8a3a', preco: 80, tipo: 'Comum', texto: 'Passou uma noite no cano morno e não quis mais sair.' },
+  { id: 'feira', nome: 'Lenço de Feira', cor: '#f07a1e', preco: 100, tipo: 'Comum', texto: 'Comprado por um Prestígio e uma boa conversa.' },
+  { id: 'cachoeira', nome: 'Lenço da Cachoeira', cor: '#1fa8a4', preco: 160, tipo: 'Raro', texto: 'Tem uma orelha preta desenhada na ponta.' },
+  { id: 'trovao', nome: 'Lenço do Trovão', cor: '#7a48c8', preco: 180, tipo: 'Raro', texto: 'Anotado como barulho. Usado como pano.' },
+  { id: 'carvao', nome: 'Lenço de Carvão', cor: '#3a3440', preco: 220, tipo: 'Raro', texto: 'Serve pra limpar a mão e pra sujar a placa.' },
+  { id: 'alvorada', nome: 'Lenço da Alvorada', cor: '#e85a98', preco: 320, tipo: 'Lendário', texto: 'Ficou no cume até o sol nascer.' },
+  { id: 'estacao', nome: 'Lenço da Estação', cor: '#f2b51e', preco: 400, tipo: 'Lendário', texto: 'Era a bandeira da última parada.' },
 ];
 const FRUTA = { preco: 60, nome: 'Fruta garagista', texto: 'Na queda, devolve uma tentativa ao macaco. Uma por subida.' };
 const MEDALHAS = [
@@ -116,4 +111,4 @@ const MEDALHAS = [
   { nome: 'Cabo Esticado', texto: 'Chegou antes de a oficina fechar.', premio: 50 },
   { nome: 'Sem Hora Extra', texto: 'A montanha ficou devendo uns minutos.', premio: 100 },
 ];
-if (typeof module !== 'undefined') module.exports = { FASES, FOGUEIRA, RESGATE, MACACOS, ROUPAS, MEDALHAS };
+if (typeof module !== 'undefined') module.exports = { FASES, FOGUEIRA, RESGATE, MACACOS, LENCOS, MEDALHAS };

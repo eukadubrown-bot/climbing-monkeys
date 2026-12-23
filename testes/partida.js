@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), url = process.argv[2] || 'http://loc
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' })).newPage(); let erros = 0;
   p.on('pageerror', e => { erros++; console.log('ERRO JS', e.message); });
-  await p.goto(url); await p.evaluate(async () => { for (let i = 0; i < 10; i++) fundo(0, i); await Promise.all(Object.values(PINT).map(i => i.decode())); });
+  await p.goto(url); await p.evaluate(async () => { for (let i = 0; i < 10; i++) fundo(0, i); for (const f of ['pedras', 'parede1', 'parede2', 'rodas', 'chao']) imagem(f + '.webp'); atlasDe('garagista'); mascara('garagista'); await Promise.all(Object.values(PINT).map(i => i.decode())); });
   const r = await p.evaluate(() => {
     const J = Jogo._, DT = 1 / 60, res = {}, ok = (n, v) => res[n] = v; J.manual(true); const anda = s => { for (let t = 0; t < s; t += DT) J.passo(DT); }, e = () => J.e;
     // Procura carga e arraste que deixam a janela mais folgada, pela mesma física
@@ -43,10 +43,16 @@ const { chromium } = require('playwright'), url = process.argv[2] || 'http://loc
     // Fruta: devolve à última pedra verde, uma vez por subida
     J.e.salvo.fruta = 1; const v3 = AGARRAS.find(h => h.m === 200); J.ir(v3.id); salta(.5, 0); anda(1.9); let k_ = 0; while (e().est !== 'preso' && k_ < 5) { J.passo(DT); k_ += DT; } ok('fruta devolve à pedra', e().est === 'preso' && e().presa === v3 && e().salvo.fruta === 0 && e().comFruta); salta(.5, 0); anda(5); ok('segunda queda volta à fogueira', e().est === 'fogueira');
     // Prestígio, compras e macacos
-    J.fechar(); const p0 = e().salvo.ganho; J.ganhar(500 - p0); ok('Prestígio libera macacos', e().novos.length === 2 || p0 >= 200); while (!document.querySelector('#painel').hidden) J.fechar(); e().novos.length = 0;
-    document.querySelector('#boficina').click(); const s0 = e().salvo.prest; document.querySelector('[data-v=bone]').click(); ok('compra desconta e veste', e().salvo.prest === s0 - 80 && e().salvo.veste.includes('bone')); document.querySelector('[data-f=fruta]').click(); document.querySelector('[data-f=fruta]').click(); ok('só uma fruta na bolsa', e().salvo.fruta === 1 && e().salvo.prest === s0 - 140); ok('comprar não perde o acumulado', e().salvo.ganho === 500); e().salvo.fruta = 0; J.fechar();
-    const cod = J.codigo(); e().salvo.prest = 0; ok('código de cópia devolve o progresso', J.usarCodigo(cod) && e().salvo.prest === s0 - 140 && e().salvo.roupas.includes('bone')); ok('código estragado é recusado', !J.usarCodigo('abc') && !J.usarCodigo('MONKEYS.' + btoa('{"fases":3}')) && e().salvo.prest === s0 - 140);
-    const li = J.limpar({ fases: [{ t: '<b>', feita: 1 }], prest: -5, macaco: 'mandu', roupas: ['x', 'bone', 'bone'], veste: ['bone', 'viseira'] }); ok('dados estranhos são limpos', li.fases[0].t === 0 && li.prest === 0 && li.macaco === 'tico' && li.roupas.join() === 'bone' && li.veste.join() === 'bone'); const an = J.limpar({ melhor: 300, cumes: 2, recorde: 1000, quedas: 9 }); ok('progresso da versão antiga continua', an.fases[0].t === 300 && an.fases[0].feita && an.quedas === 9);
+    // Os seis macacos chegam por setor, cume e "cume com os outros cinco"
+    J.fechar(); const quais = o => { const r = J.limpar(o); return MACACOS.filter(q => J.livreEm(q, r)).map(q => q.id).join(); };
+    ok('só o Garagista no começo', quais({}) === 'garagista'); ok('199 m ainda não é o setor 3', quais({ recorde: 199.9 }) === 'garagista'); ok('setor 3 traz Faísca', quais({ recorde: 200 }) === 'garagista,faisca'); ok('setor 5 traz Gambiarra', quais({ recorde: 400 }) === 'garagista,faisca,gambiarra');
+    ok('setor 7 traz Marreta, cume traz Ferrugem', quais({ recorde: 600 }).endsWith('marreta') && quais({ recorde: 1000, cumes: 1 }).endsWith('ferrugem')); const cinco = ['garagista', 'faisca', 'gambiarra', 'marreta', 'ferrugem']; ok('Monge só com o cume dos cinco', !quais({ recorde: 1000, cumes: 9, tops: cinco.slice(1) }).includes('monge') && quais({ recorde: 1000, cumes: 9, tops: cinco }).endsWith('monge'));
+    ok('quem chega aparece na fogueira', e().novos.length > 0 || !document.querySelector('#painel').hidden || e().salvo.recorde >= 600); while (!document.querySelector('#painel').hidden) J.fechar(); e().novos.length = 0;
+    J.ganhar(500 - e().salvo.ganho); J.ganhar(500 - e().salvo.prest); e().salvo.ganho = 500; document.querySelector('#boficina').click(); const s0 = e().salvo.prest; document.querySelector('[data-v=chuva]').click(); ok('compra desconta e usa o lenço', e().salvo.prest === s0 - 80 && e().salvo.lenco === 'chuva'); document.querySelector('[data-f=fruta]').click(); document.querySelector('[data-f=fruta]').click(); ok('só uma fruta na bolsa', e().salvo.fruta === 1 && e().salvo.prest === s0 - 140); ok('comprar não perde o acumulado', e().salvo.ganho === 500); e().salvo.fruta = 0; J.fechar();
+    const cod = J.codigo(); e().salvo.prest = 0; ok('código de cópia devolve o progresso', J.usarCodigo(cod) && e().salvo.prest === s0 - 140 && e().salvo.lencos.includes('chuva')); ok('código estragado é recusado', !J.usarCodigo('abc') && !J.usarCodigo('MONKEYS.' + btoa('{"fases":3}')) && e().salvo.prest === s0 - 140);
+    const li = J.limpar({ fases: [{ t: '<b>', feita: 1 }], prest: -5, macaco: 'monge', lencos: ['x', 'musgo', 'musgo'], lenco: 'trovao', tops: ['x', 'monge', 'monge'] }); ok('dados estranhos são limpos', li.fases[0].t === 0 && li.prest === 0 && li.macaco === 'garagista' && li.lencos.join() === 'origem,musgo' && li.lenco === 'origem' && li.tops.join() === 'monge'); const an = J.limpar({ melhor: 300, cumes: 2, recorde: 1000, quedas: 9 }); ok('progresso da versão antiga continua', an.fases[0].t === 300 && an.fases[0].feita && an.quedas === 9);
+    const rp = J.limpar({ fases: [], prest: 10, macaco: 'tico', roupas: ['bone', 'bone', 'capa', 'x'], veste: ['bone'] }); ok('roupa antiga volta como Prestígio, uma vez só', rp.prest === 490 && rp.macaco === 'garagista' && J.limpar(JSON.parse(JSON.stringify(rp))).prest === 490);
+
     // Subida completa: a queda não zera o relógio
     e().salvo.modo = 'completa'; J.fogueira(); comeca(); salta(.5, 0); anda(5); const c1 = e().salvo.corrida; ok('subida completa guarda o tempo depois da queda', e().est === 'fogueira' && c1 && c1.f === 0 && c1.t > .5); comeca(); ok('e continua dele', e().base === c1.t); e().salvo.modo = 'fase'; e().salvo.corrida = null; J.fogueira();
     // Rota principal, do início ao fim, com toques
@@ -54,7 +60,7 @@ const { chromium } = require('playwright'), url = process.argv[2] || 'http://loc
     return res;
   });
   // Cartão de desafio pelo link
-  await p.goto(url + '?desafio=0.2001.prego'); await p.evaluate(() => Jogo._.pular()); r['desafio pelo link'] = (await p.textContent('#diario')).includes('3:20,1'); await p.goto(url + '?desafio=0.<b>.x'); r['link estragado é ignorado'] = await p.evaluate(() => Jogo._.e.salvo.desafio.t === 200.1);
+  await p.goto(url + '?desafio=0.2001.gambiarra'); await p.evaluate(() => Jogo._.pular()); r['desafio pelo link'] = (await p.textContent('#diario')).includes('3:20,1'); await p.goto(url + '?desafio=0.<b>.x'); r['link estragado é ignorado'] = await p.evaluate(() => Jogo._.e.salvo.desafio.t === 200.1);
   for (const [k, v] of Object.entries(r)) { if (!v) erros++; console.log(v ? 'ok  ' : 'FALHA', k); }
   await b.close(); console.log(erros ? erros + ' falha(s)' : 'TUDO CERTO'); process.exit(erros ? 1 : 0);
 })();

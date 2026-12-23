@@ -36,7 +36,7 @@ const CFG = {
   // Tempo de cada medalha, em segundos, por fase: Turno Redondo, Cabo Esticado, Sem Hora Extra
   medalhas: [[360, 270, 200], [380, 285, 208], [375, 280, 205], [360, 270, 200], [350, 260, 195], [350, 260, 195], [340, 250, 190]],
   // Câmera
-  alturaMao: 0.62,       // posição da mão na tela (0 = topo, 1 = base)
+  alturaMao: 0.66,       // posição dos pés na tela (0 = topo, 1 = base)
   // Som
   volumeMusica: 0.5,
   volumeSons: 0.9,

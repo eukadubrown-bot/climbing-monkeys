@@ -1,50 +1,21 @@
-// Os sete macacos: bonecos articulados feitos com as peças das pinturas (assets/m).
-// Coordenadas do corpo: (0,0) é o centro do tronco, y para baixo, olhando para a direita.
-// cab: escala e encaixe da cabeça
-const JEITO = {
-  tico: { cab: 1, cx: -5, cy: -19, braco: 26, mao: 24, perna: 19, cauda: 13, caudaL: 92, atras: 1 },
-  dourado: { cab: .9, cx: -12, cy: -17, braco: 24, mao: 24, perna: 31, atras: 1, cauda: 20, caudaL: 80 },
-  no: { cab: 1, cx: -9, cy: -19, braco: 17, mao: 17, perna: 29, atras: 1, cauda: 9, caudaL: 118 },
-  soba: { cab: .88, cx: -13, cy: -19, braco: 32, mao: 32, perna: 37, atras: 1, cauda: 13, caudaL: 32 },
-  prego: { cab: .95, cx: -10, cy: -18, braco: 21, mao: 21, perna: 31, atras: 1, cauda: 11, caudaL: 108 },
-  cinza: { cab: .9, cx: -13, cy: -17, braco: 18, mao: 18, perna: 31, atras: 1, cauda: 11, caudaL: 108 },
-  mandu: { cab: .86, cx: -11, cy: -14, braco: 26, mao: 26, perna: 35, atras: 1, cauda: 12, caudaL: 28 },
-};
-const ATLAS = {}, PXU = 3;
-for (const n of [...MACACOS.map(m => m.id), 'comum']) { ATLAS[n] = imagem(`m/${n}.webp`); }
-const naPeca = (id, k) => PECAS[id].p[k];
-function peca(c, id, k, x, y, w, h) { const r = naPeca(id, k); c.drawImage(ATLAS[id], r[0], r[1], r[2], r[3], x, y, w ?? r[2] / PXU, h ?? r[3] / PXU); }
-function tira(c, id, k, pts, larg, inv = 1) { // dobra uma tira pintada ao longo de uma curva
-  const r = naPeca(id, k), n = pts.length - 1; let tot = 0; const d = [0]; for (let i = 0; i < n; i++) d.push(tot += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]));
-  for (let i = 0; i < n; i++) { const [x, y] = pts[i], q = pts[i + 1], a = Math.atan2(q[1] - y, q[0] - x), l = d[i + 1] - d[i], s0 = d[i] / tot * r[2], sl = l / tot * r[2], da = i < n - 1 ? Math.abs(Math.atan2(Math.sin(Math.atan2(pts[i + 2][1] - q[1], pts[i + 2][0] - q[0]) - a), Math.cos(Math.atan2(pts[i + 2][1] - q[1], pts[i + 2][0] - q[0]) - a))) : 0, ex = i < n - 1 ? .8 + larg * .5 * da : 0, sx = Math.min(ex * sl / l, r[2] - s0 - sl); c.save(); c.translate(x, y); c.rotate(a); c.scale(1, inv); c.drawImage(ATLAS[id], r[0] + s0, r[1], sl + sx, r[3], 0, -larg / 2, l + sx * l / sl, larg); c.restore(); }
+// Os seis macacos: a pintura inteira, em 18 quadros (0-7 parado, 8-10 agachando, 11-13 subindo, 14-17 caindo).
+// (0,0) é o ponto onde o macaco pisa. assets/m/<id>.webp é o do jogo; <id>-g.webp, o de perto (6 quadros parado); -l é o lenço.
+const CEL = 356, CELG = 560, ESC_M = .4, ATLAS = {}, PERTO = {}, LENCO = {}, VIRADO = { marreta: 1 };
+const atlasDe = (id, g) => (g ? PERTO : ATLAS)[id] ||= imagem(`m/${id}${g ? '-g' : ''}.webp`), mascara = (id, g) => imagem(`m/${id}${g ? '-g' : ''}-l.webp`);
+const prontoMacaco = id => pronta(atlasDe(id)) && pronta(mascara(id));
+function pintado(id, g, cor) { // troca só a cor do lenço
+  const im = atlasDe(id, g); if (!pronta(im)) return null; if (!cor) return im; const k = id + (g ? 'g' : ''), v = LENCO[k]; if (v && v.cor === cor) return v.cv; const ms = mascara(id, g); if (!pronta(ms)) return im;
+  const W = im.naturalWidth, H = im.naturalHeight, [l, x] = tela(W, H, 1), so = () => { x.globalCompositeOperation = 'destination-in'; x.drawImage(ms, 0, 0, W, H); }; x.drawImage(im, 0, 0); so();
+  x.globalCompositeOperation = 'color'; x.fillStyle = cor; x.fillRect(0, 0, W, H); const c3 = rgb(cor), lum = (c3[0] * .3 + c3[1] * .59 + c3[2] * .11) / 255; x.globalCompositeOperation = lum > .36 ? 'overlay' : 'multiply'; x.globalAlpha = Math.min(.9, Math.abs(lum - .36) * 1.9); x.fillRect(0, 0, W, H); if (lum > .55) { x.globalCompositeOperation = 'screen'; x.globalAlpha = (lum - .5) * .9; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; so();
+  const [cv, c] = tela(W, H, 1); c.drawImage(im, 0, 0); c.drawImage(l, 0, 0); LENCO[k] = { cor, cv }; return cv;
 }
-const curva = (a, j, b, n) => { const m = [lerp((a[0] + b[0]) / 2, j[0], 1.05), lerp((a[1] + b[1]) / 2, j[1], 1.05)], p = []; for (let i = 0; i <= n; i++) { const u = i / n, v = 1 - u; p.push([v * v * a[0] + 2 * u * v * m[0] + u * u * b[0], v * v * a[1] + 2 * u * v * m[1] + u * u * b[1]]); } return p; };
-function macaco(c, p) {
-  // p: braco {x,y}, braco2, pe1, pe2 {x,y,a}, olhar{x,y}, boca, pisca, t, vento, caudaAng, lenco, quem, roupa[]
-  const id = p.quem || 'tico', J = JEITO[id], P = PECAS[id], t = p.t || 0, ol = p.olhar || { x: .4, y: -.3 }, R = p.roupa || [], tem = k => R.includes(k), tico = id === 'tico'; c.save(); c.lineJoin = c.lineCap = 'round';
-  // cauda: enrola na ponta
-  { let h = (p.caudaAng ?? 2.7) + Math.sin(t * 1.9) * .09, x = -8, y = 15; const n = 20, L = J.caudaL / n, cd = [[x, y]]; for (let k = 0; k < n; k++) { const u = k / n; h += (J.caudaL > 60 ? .05 - u ** 1.6 * .62 * (p.caudaSolta ? .4 : 1) : 0) + Math.sin(t * 1.9 - u * 3) * .012; x += Math.cos(h) * L; y += Math.sin(h) * L; cd.push([x, y]); } tira(c, id, 'cauda', cd, J.cauda); }
-  if (tem('capa')) ROUPA_ATRAS.capa(c, p, t);
-  if (p.lenco !== false) { const v = p.vento ?? 2.9, L = tico ? 46 : 54, n = 9, pt = []; let x = -8, y = -20, h = v + .1; for (let k = 0; k <= n; k++) { pt.push([x, y]); h = v + .1 + Math.sin(t * 6 - k * .75) * .1 * (1 + k * .22); x += Math.cos(h) * L / n; y += Math.sin(h) * L / n; } tico ? tira(c, 'tico', 'lenco', pt, 16, -1) : tira(c, 'comum', 'ponta', pt, 27, -1); }
-  const o2 = [-11, -9], o1 = [12, -11], q2 = [-7, 14], q1 = [8, 14];
-  const prende = (o, b, m) => { const d = Math.hypot(b.x - o[0], b.y - o[1]); return d > m ? [o[0] + (b.x - o[0]) * m / d, o[1] + (b.y - o[1]) * m / d] : [b.x, b.y]; };
-  const b2 = prende(o2, p.braco2 || { x: -30, y: 18 }, 54), j2 = junta(...o2, ...b2, 27, 28, p.cot2 || 1);
-  c.save(); tira(c, id, 'braco', curva(o2, j2, b2, 7), J.mao * .92, -1); if (tem('munhequeira')) munheca(c, j2, b2); c.restore();
-  const perna = (q, f, lado) => { const F = prende(q, f, 49), j = junta(...q, ...F, 25, 25, lado); tira(c, id, 'perna', curva(q, j, F, 8), J.perna * .92, tico ? -1 : 1); if (tem('caneleiras')) caneleira(c, j, F); };
-  perna(q2, p.pe2 || { x: -10, y: 60 }, p.jo2 || -1);
-  perna(q1, p.pe1 || { x: 12, y: 62 }, p.jo1 || -1);
-  { const r = naPeca(id, 'tronco'); let w = r[2] / PXU, h = r[3] / PXU; if (tico) { w *= 1.02; h *= 1.02; } peca(c, id, 'tronco', -w / 2 + (tico ? 2 : 0), 29 - h, w, h); }
-  vestirTronco(c, R, p, t);
-  const braco = () => { const b1 = [(p.braco || { x: 30, y: 16 }).x, (p.braco || { x: 30, y: 16 }).y], j1 = junta(...o1, ...b1, 34, 35, p.cot1 || 1), cv = curva(o1, j1, b1, 9); const [u, v] = cv.at(-2), a = Math.atan2(b1[1] - v, b1[0] - u), s = 5; cv.push([b1[0] + Math.cos(a) * s, b1[1] + Math.sin(a) * s]); tira(c, id, 'braco', cv, J.braco, 1); if (tem('munhequeira')) munheca(c, j1, b1); };
-  if (J.atras) braco();
-  if (p.lenco !== false && !tico) { c.save(); tira(c, 'comum', 'faixa', [[-19, -25], [-13, -17], [-4, -13], [6, -13], [14, -17], [19, -24]], 12, -1); c.restore(); }
-  // cabeça
-  const cara = tico ? p.boca === 'susto' ? 'susto' : p.boca === 'aberta' ? 'feliz' : 'cab' : 'cab', r = naPeca(id, cara), k = J.cab * (cara === 'cab' ? 1 : 1.02), w = r[2] / PXU * k, h = r[3] / PXU * k, pes = cara === 'susto' ? [.5, .97] : cara === 'feliz' ? [.62, .97] : P.pes;
-  c.save(); c.translate(J.cx + ol.x * 1.5 + 2, J.cy + (p.encolhe || 0)); c.rotate((p.cabeca || 0) + (ol.y + .5) * .11);
-  peca(c, id, cara, -w * pes[0], -h * pes[1], w, h);
-  if (p.pisca && cara === 'cab') for (const [x, y, q] of P.olhos) { const X = (x - pes[0]) * w, Y = (y - pes[1]) * h, z = q * w * 1.25; elipse(c, X, Y, z, z * (tico ? 1.25 : .8)); c.fillStyle = `rgb(${P.palp})`; c.fill(); c.beginPath(); c.moveTo(X - z, Y + z * .2); c.quadraticCurveTo(X, Y + z * .8, X + z, Y + z * .15); c.strokeStyle = OUT; c.lineWidth = 1.5; c.stroke(); }
-  vestirCabeca(c, R, J, P, w, h, pes, id, cara); c.restore();
-  if (!J.atras) braco();
-  if (p.pano) { const { x, y } = p.braco; c.beginPath(); c.moveTo(x - 9, y - 7); c.quadraticCurveTo(x + 6, y - 11, x + 11, y - 2); c.quadraticCurveTo(x + 13, y + 14, x + 6 + Math.sin(t * 2) * 2, y + 21); c.quadraticCurveTo(x - 2, y + 11, x - 8, y + 18); c.quadraticCurveTo(x - 13, y + 4, x - 9, y - 7); pinta(c, '#c9252a', 2); }
-  c.restore();
+function macaco(c, id, q, cor, vulto) { // no tamanho do jogo: uns 104 de altura
+  const im = pintado(id, 0, cor); if (!im) return; const t = CEL * ESC_M; c.drawImage(im, q % 6 * CEL, (q / 6 | 0) * CEL, CEL, CEL, -t * APOIO[id][0], -t * .86, t, t);
 }
+const VULTO = {};
+function macacoPerto(c, id, t, alt, cor, vulto) { // alt = altura do macaco na tela; mistura os quadros para respirar macio
+  let im = pintado(id, 1, cor); if (!im) return false;
+  if (vulto) { if (!VULTO[id]) { const [v, z] = tela(CELG, CELG, 1); z.drawImage(im, 0, 0, CELG, CELG, 0, 0, CELG, CELG); z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(34,22,48,.94)'; z.fillRect(0, 0, CELG, CELG); VULTO[id] = v; } im = VULTO[id]; t = 0; }
+  const e = alt / 480, L = CELG * e, u = (t * 1.6 % 6 + 6) % 6, q = u | 0; c.drawImage(im, q % 3 * CELG, (q / 3 | 0) * CELG, CELG, CELG, -L * APOIO[id][1], -L * .9, L, L); return true;
+}
+const sombraPe = (c, l, a = .34) => { c.save(); c.scale(1, .2); const g = c.createRadialGradient(0, 0, 2, 0, 0, l); g.addColorStop(0, `rgba(24,12,30,${a})`); g.addColorStop(.6, `rgba(24,12,30,${a * .6})`); g.addColorStop(1, 'rgba(24,12,30,0)'); c.fillStyle = g; c.fillRect(-l, -l, 2 * l, 2 * l); c.restore(); };
