@@ -55,7 +55,7 @@ const Jogo = (() => {
     const f = completa() ? salvo.corrida?.f || 0 : salvo.fase, d = salvo.desafio, l = [];
     if (ultima) l.push(ultima); else l.push(FASES[f].abre);
     if (d && !ultima) l.push(`<b>Desafio: ${d.f === 7 ? 'subida completa' : 'fase ' + (d.f + 1)} em ${relogio(d.t)}</b>`); else if (detalhe) l.push(`<b>${detalhe}</b>`);
-    $('#diario').innerHTML = `<span>${l.join('<br>')}</span>`; // só textos do próprio jogo
+    $('#diario').innerHTML = `<span>${l.join('<br>')}</span>`; medirFogueira(); // só textos do próprio jogo
   }
   const relogio = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')},${Math.floor(s * 10 % 10)}`;
   function avisar(t, s) { dica(t); tAviso = s; }
@@ -269,8 +269,11 @@ const Jogo = (() => {
     if (est === 'fogueira' || est === 'abertura' || est === 'espera') desenharFogueira(); else desenharParede();
     if (veu > .002) { c.fillStyle = `rgba(244,222,205,${grampo(veu, 0, 1)})`; c.fillRect(0, 0, W, H); }
   }
+  // Espaço livre entre o recado e a tabuleta do nome, em unidades da tela: o macaco sempre cabe inteiro ali
+  let livreTopo = 0, livreBase = 0;
+  function medirFogueira() { const i = $('#inicio'), p = palco.getBoundingClientRect(), u = W / p.width; if (i.hidden || !u) return; const d = $('#diario'), r = (d.offsetHeight ? d.firstChild || d : $('h1')).getBoundingClientRect(); livreTopo = (r.bottom - p.top) * u; livreBase = ($('#quem').getBoundingClientRect().top - p.top) * u; }
   function desenharFogueira() {
-    const t = agora, k = Math.max(W / 361, H / 652), iw = 361 * k, ih = 652 * k, X = grampo(W / 2 - 176 * k, W - iw, 0), Y = Math.min((H - ih) * .9 - grampo((840 - H) * .5, 0, 64), H - 240 - 517 * k); c.fillStyle = '#2c1a16'; c.fillRect(0, 0, W, H);
+    const t = agora, k = Math.max(W / 361, H / 652), iw = 361 * k, ih = 652 * k, X = grampo(W / 2 - 176 * k, W - iw, 0), Y = Math.min((H - ih) * .9 - grampo((840 - H) * .5, 0, 64), (livreBase || H - 240) + 2 - 517 * k); c.fillStyle = '#2c1a16'; c.fillRect(0, 0, W, H);
     if (pronta(foto)) { c.drawImage(foto, X, Y, iw, ih); const b = Y + ih; if (b < H) { c.save(); c.translate(0, 2 * b); c.scale(1, -1); c.drawImage(foto, X, Y, iw, ih); c.restore(); } }
     const fx = X + 277 * k, fy = Y + 473 * k, p = .5 + .25 * Math.sin(t * 9) + .15 * Math.sin(t * 23) + .1 * Math.sin(t * 5.1); // luz viva sobre a pintura
     c.save(); c.globalCompositeOperation = 'lighter'; let g = c.createRadialGradient(fx, fy, 4, fx, fy, 150 * k); g.addColorStop(0, `rgba(255,150,50,${.16 + p * .2})`); g.addColorStop(.35, `rgba(255,110,40,${.05 + p * .08})`); g.addColorStop(1, 'rgba(255,90,30,0)'); c.fillStyle = g; c.fillRect(0, fy - 150 * k, W, 300 * k);
@@ -283,7 +286,7 @@ const Jogo = (() => {
     g = c.createLinearGradient(0, H - 230, 0, H); g.addColorStop(0, 'rgba(33,20,43,0)'); g.addColorStop(1, 'rgba(33,20,43,.7)'); c.fillStyle = g; c.fillRect(0, H - 230, W, 230);
   }
   function macacosNaFogueira(X, Y, k) { // de pé ao lado do fogo, virado para ele
-    const chaoY = Y + 517 * k, alt = 214 * k, um = (j, x, y, a, e = 1, senta = true) => { if (a <= 0) return; const q = MACACOS[j], pr = !livre(q, salvo), f = VIRADO[q.id] ? -1 : 1; c.save(); c.globalAlpha = a; c.translate(x, y); sombraPe(c, 88 * k * e, q.id === 'monge' ? .22 : .42); if (q.id === 'monge') c.translate(0, -9 * k + Math.sin(agora * 1.1) * 4 * k); if (!pr && senta && temPose(q.id)) c.translate(16 * k, -8 * k); c.scale(f, 1); if (!pr && senta && temPose(q.id)) macacoDescansa(c, q.id, agora, est === 'fogueira' ? tEst : 0, caiu, alt * e / 418, corLenco(), salvo.calmo); else macacoPerto(c, q.id, salvo.calmo ? agora * .4 : agora, alt * e, corLenco(), pr); c.restore(); };
+    const chaoY = Y + 517 * k, alt = 214 * k, cabe = q => grampo((livreBase - livreTopo - 10) / ((!!POSES[q.id] && temPose(q.id) ? 440 / 418 : ALTURA_G[q.id] / 480) * alt + (q.id === 'monge' ? 13 * k : 0) + 8 * k), .4, 1), um = (j, x, y, a, e = 1, senta = true) => { if (a <= 0) return; const q = MACACOS[j], pr = !livre(q, salvo), f = VIRADO[q.id] ? -1 : 1; e *= cabe(q); c.save(); c.globalAlpha = a; c.translate(x, y); sombraPe(c, 88 * k * e, q.id === 'monge' ? .22 : .42); if (q.id === 'monge') c.translate(0, -9 * k + Math.sin(agora * 1.1) * 4 * k); if (!pr && senta && temPose(q.id)) c.translate(16 * k, -8 * k); c.scale(f, 1); if (!pr && senta && temPose(q.id)) macacoDescansa(c, q.id, agora, est === 'fogueira' ? tEst : 0, caiu, alt * e / 418, corLenco(), salvo.calmo); else macacoPerto(c, q.id, salvo.calmo ? agora * .4 : agora, alt * e, corLenco(), pr); c.restore(); };
     if (est !== 'abertura') { const g = giro - desliza / 230; for (let j = 0; j < MACACOS.length; j++) { const d = j - g; if (Math.abs(d) < 1) um(j, X + (124 + d * 250) * k, chaoY - Math.abs(d) * 6 * k, 1 - Math.abs(d) ** 2, 1 - Math.abs(d) * .12); else if (Math.abs(d) < 2) atlasDe(MACACOS[j].id, 1); } return; }
     // Abertura: chega em três pulos, para junto do fogo e respira
     const t = tEst, s = (a, b) => { const q = grampo((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); }, u = grampo((t - .3) / 1.8, 0, 1), j = MACACOS.findIndex(m => m.id === quem());
@@ -436,7 +439,7 @@ const Jogo = (() => {
   // ---- Tamanho, laço e eventos ----
   function medir() {
     const w = innerWidth, h = innerHeight, lw = Math.min(w, h / 1.5); palco.style.width = lw + 'px'; palco.classList.toggle('largo', lw < w); const e = lw / W; H = h / e; S = Math.min(devicePixelRatio || 1, 2.3) * e;
-    cv.width = Math.round(lw * S / e); cv.height = Math.round(h * S / e); S = cv.width / W; limparCaches(); if (est !== 'fogueira' && est !== 'abertura') camY = m.y - H * CFG.alturaMao;
+    cv.width = Math.round(lw * S / e); cv.height = Math.round(h * S / e); S = cv.width / W; limparCaches(); medirFogueira(); if (est !== 'fogueira' && est !== 'abertura') camY = m.y - H * CFG.alturaMao;
   }
   let antes = 0, manual = false;
   function laco(t) { const dt = Math.min(.05, (t - antes) / 1000 || 0); antes = t; if (!manual) { if (!pausado) atualizar(dt); desenhar(); if (retrato) desenharRetrato(); } requestAnimationFrame(laco); }
@@ -454,6 +457,7 @@ const Jogo = (() => {
   const ops = () => { for (const b of document.querySelectorAll('[data-op]')) b.setAttribute('aria-pressed', !!salvo[b.dataset.op]); Som.ligar(salvo.musica, salvo.sons); };
   const OPS = $('#pausa .ops').innerHTML; $('#pausa .ops').onclick = e => { const b = e.target.closest('[data-op]'); if (b) FAZ.op(b.dataset.op); };
   document.addEventListener('visibilitychange', () => { Som.pausar(document.hidden); if (document.hidden) pausar(true); });
+  document.fonts?.ready.then(medirFogueira); $('#placa').addEventListener('load', medirFogueira);
   let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(medir, 120); });
   { const d = /^([0-7])\.(\d{3,7})\.([a-z]+)$/.exec(new URLSearchParams(location.search).get('desafio') || ''); if (d) { salvo.desafio = { f: +d[1], t: d[2] / 10, q: MACACOS.some(m => m.id === d[3]) ? d[3] : 'garagista' }; if (d[1] === '7') salvo.modo = 'completa'; else if (d[1] === '0' || salvo.fases[d[1] - 1].feita) { salvo.modo = 'fase'; salvo.fase = +d[1]; } salvar(); try { history.replaceState(null, '', location.pathname); } catch (e) {} } }
   if (salvo.fase || completa()) trocarFase(completa() ? salvo.corrida?.f || 0 : salvo.fase);

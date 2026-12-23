@@ -2,6 +2,7 @@
 // 0-9 pendurado, 10-11 piscando, 12-16 carga, 17-21 salto, 22-25 alcance, 26-27 e 28-33 queda, 34-40 pegada e volta.
 // (0,0) é o ponto da pedra, entre as duas mãos. assets/m/<id>.webp é a folha; <id>-g.webp, o macaco em pé (6 quadros); -l é o lenço.
 const CELG = 560, ESC_M = .28, RES_M = .7, SUFIXO = ['', '-g', '-n'], LENCO = {}, VIRADO = { marreta: 1 };
+const ALTURA_G = { garagista: 457, faisca: 448, gambiarra: 444, marreta: 458, ferrugem: 458, monge: 471 }; // do pé ao topo do cabelo em <id>-g.webp
 const atlasDe = (id, g = 0) => imagem(`m/${id}${SUFIXO[g]}.webp`), mascara = (id, g = 0) => imagem(`m/${id}${SUFIXO[g]}-l.webp`); // g: 0 escalada, 1 de perto, 2 poses novas
 const prontoMacaco = id => pronta(atlasDe(id)) && pronta(mascara(id));
 function pintado(id, g, cor) { // troca só a cor do lenço

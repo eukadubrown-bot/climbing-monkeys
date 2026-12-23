@@ -18,6 +18,7 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - Garagista com 18 poses novas: `js/poses.js` e `assets/m/garagista-n.webp`, feitas por `ferramentas/lote1/macaco.py`, que imprime a linha `q`. Fogueira: medita, olha, cutuca, risca a placa e sacode a poeira depois de cair. Escalada: cansado (parado mais de 6 s), por um triz e escorregando (pedra amarela), atingido (espinho), cambalhota (4 em 10 saltos fortes). Topo: sobe na borda e grita.
 - A pose de vento está pronta e sem uso, guardada para a fase 5.
 - Os outros cinco macacos seguem com os quadros antigos; quando as folhas chegarem, é só acrescentar em `POSES`.
+- Fogueira: `medirFogueira` mede o vão entre o recado e a tabuleta, e o macaco encolhe para caber inteiro ali. O Kadu testa dentro do app do Claude, que deixa a tela mais baixa (uns 390 x 743): conferir sempre nesse tamanho.
 - Letra: a antiga continua (`--titulo` no CSS). Mostradas quatro opções: A Carter One, B Lemon, C Merienda, D Grandstander. Trocar só depois da escolha dele.
 
 ## Esperando o Kadu
