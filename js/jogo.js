@@ -31,7 +31,7 @@ const Jogo = (() => {
   let verdes = AGARRAS.filter(h => h.rota), ULTIMA = verdes.at(-1);
   let est = 'abertura', tEst = 0, pausado = false;
   const m = { x: verdes[0].x, y: 0, vx: 0, vy: 0 };           // a mão: é ela que obedece à física
-  const corpo = { th: 0, vth: 0, est: 0, vest: 0, f: 1, fv: 1, gira: 0, dx: 0, dy: 0, carga: 0, pegou: false, solto: 0, antes: -1 };
+  const corpo = { th: 0, vth: 0, est: 0, vest: 0, f: 1, fv: 1, gira: 0, dx: 0, dy: 0, carga: 0, pegou: false, solto: 0, antes: -1, nova: -1, mortal: 0, largou: false, golpe: false };
   let presa = verdes[0], origem = null, saiu = true, camY = 0, sobra = 0;
   let toque = null, carga = 0, arraste = 0, trava = 0, fechada = 0, susto = 0, tentativa = 0, setorVisto = -1, setorMax = 0, ultimaDur = 99, ultima = '', cansou = 0;
   let veu = 0, veuAlvo = 0, parts = [], raio = 0, raioX = 40, raioS = 1, ventoY = 0, chegouRepetindo = false, tempoCume = 0, amarrando = 0;
@@ -44,7 +44,9 @@ const Jogo = (() => {
   const corLenco = () => LENCOS.find(l => l.id === salvo.lenco).cor;
 
   function ir(e) { est = e; tEst = 0; }
+  let caiu = false; // voltou de uma queda: sacode a poeira antes de sentar
   function fogueira() {
+    caiu = est === 'queda';
     ir('fogueira'); toque = null; carga = arraste = 0; parts = []; veu = 1; veuAlvo = 0; corpo.th = corpo.vth = corpo.est = corpo.vest = corpo.gira = 0; m.vx = m.vy = 0;
     $('#hud').hidden = $('#bpausa').hidden = true; $('#cume').hidden = $('#cartao').hidden = true; $('#frase').classList.remove('on'); dica('');
     vendo = MACACOS.findIndex(q => q.id === quem()); Som.fase(completa() ? salvo.corrida?.f || 0 : salvo.fase); $('#inicio').hidden = false; $('#inicio').classList.add('on'); diario(); placa(); if (novos.length) ficha(novos.shift(), true);
@@ -71,7 +73,7 @@ const Jogo = (() => {
     if (est !== 'fogueira' || !livre(MACACOS[vendo], salvo)) return; Som.efeito('toque'); if (completa()) { const c = salvo.corrida ||= { f: 0, t: 0, fr: false }; base = c.t; comFruta = c.fr; }
     subir(completa() ? salvo.corrida.f : salvo.fase);
   }
-  function subir(f) { trocarFase(f); imagensDaFase = [...DA_PEDRA.map(imagem), atlasDe(quem()), mascara(quem()), ...PAL.map((_, i) => fundo(f, i))]; $('#inicio').hidden = $('#cartao').hidden = $('#cume').hidden = true; if (imagensDaFase.every(pronta)) return chegar(); ir('espera'); espera = 0; dica('Buscando a montanha…'); }
+  function subir(f) { trocarFase(f); imagensDaFase = [...DA_PEDRA.map(imagem), atlasDe(quem()), mascara(quem()), ...(POSES[quem()] ? [atlasDe(quem(), 2), mascara(quem(), 2)] : []), ...PAL.map((_, i) => fundo(f, i))]; $('#inicio').hidden = $('#cartao').hidden = $('#cume').hidden = true; if (imagensDaFase.every(pronta)) return chegar(); ir('espera'); espera = 0; dica('Buscando a montanha…'); }
   let tFrase = 0;
   function recado(a, b, seg) { const f = $('#frase'); f.children[0].textContent = a; f.children[1].textContent = b; f.classList.add('on'); tFrase = seg; }
   const frase = (i, seg) => recado(...FASES[FASE].est[i], seg);
@@ -97,14 +99,14 @@ const Jogo = (() => {
     else if (t.tipo === 'mirar' && est === 'preso') { if (carga >= CFG.cargaInicio) saltar(); carga = 0; }
   }
   function saltar() {
-    const i = impulso(carga, arraste); m.vx = i.vx; m.vy = i.vy; origem = presa; presa = null; saiu = false; correndo = true; trava = 0; fechada = 0; ir('ar'); sobra = 0;
+    const i = impulso(carga, arraste); m.vx = i.vx; m.vy = i.vy; origem = presa; presa = null; saiu = false; correndo = true; trava = 0; fechada = 0; ir('ar'); sobra = 0; corpo.largou = corpo.golpe = false; corpo.mortal = i.p > .9 && !salvo.calmo && Math.random() < .4 ? -i.vy : 0;
     salvo.saltos++; if (tentativa > 0) salvo.sabeSaltar = true; Som.efeito('salto'); corpo.dx = corpo.dy = 0; poeira(m.x, m.y, 5, corParede(-m.y / CFG.pxPorMetro, 'luz'));
   }
   const aoAlcance = () => { for (const h of AGARRAS) if (!h.quebrada && Math.abs(h.y - m.y) <= CFG.alcanceY && alcanca(h, m.x, m.y) && (saiu || h !== origem)) return h; return null; };
   function agarrar() {
     if (trava > 0) return; const h = aoAlcance(); fechada = .16;
     if (!h) { trava = CFG.novaTentativa; Som.efeito('vazio'); return; }
-    if (h.tipo === 'vermelha') { Som.efeito('espinho'); motivo = 'espinho'; susto = 1; folhas(m.x, m.y, 7, '#d8402f'); cair(); return; }
+    if (h.tipo === 'vermelha') { Som.efeito('espinho'); motivo = 'espinho'; corpo.golpe = true; susto = 1; folhas(m.x, m.y, 7, '#d8402f'); cair(); return; }
     if (h.tipo === 'verde') segura = h; presa = h; const vx = m.vx, vy = m.vy; corpo.dx = m.x; corpo.dy = m.y; m.x = pontoDaMao(h, m.x); m.y = h.y; corpo.dx -= m.x; corpo.dy -= m.y; m.vx = m.vy = 0; carga = 0; toque = null;
     corpo.vth = grampo(vx * .006, -2.2, 2.2); corpo.vest = grampo(Math.abs(vy) * .5, 60, 240); corpo.pegou = true;
     salvo.sabeAgarrar = true; dica('');
@@ -169,7 +171,7 @@ const Jogo = (() => {
       if (est === 'preso') { susto = Math.max(0, susto - dt * 3); if (!salvo.sabeSaltar || !salvo.sabeAgarrar) dica(tEst > .3 ? tEst > 0 && toque ? 'Puxe para trás e solte' : 'Segure, puxe para trás e solte' : ''); }
       if (presa.tipo === 'amarela') { // racha em três avisos, quebra e larga o macaco no ar: ainda dá para agarrar outra
         gasto += dt; const n = Math.floor(gasto / CFG.tempoAmarela * 4); if (n > trincas && n < 4) { trincas = n; Som.efeito('racha'); farelo(presa, 3 + n * 2); susto = n > 1 ? .9 : susto; }
-        if (gasto >= CFG.tempoAmarela) { Som.efeito('rompe'); farelo(presa, 22); presa.quebrada = true; presa.volta = CFG.tempoVolta; origem = presa; presa = null; saiu = true; toque = null; carga = 0; trava = 0; sobra = 0; m.vx = 0; m.vy = 40; ir('ar'); }
+        if (gasto >= CFG.tempoAmarela) { Som.efeito('rompe'); farelo(presa, 22); presa.quebrada = true; presa.volta = CFG.tempoVolta; origem = presa; presa = null; saiu = true; toque = null; carga = 0; trava = 0; sobra = 0; m.vx = 0; m.vy = 40; corpo.largou = true; corpo.golpe = false; corpo.mortal = 0; ir('ar'); }
       }
     }
     if (est === 'ar') {
@@ -211,7 +213,7 @@ const Jogo = (() => {
   function atualizarCume(dt) {
     const a = tempoCume, t = tempoCume += dt, passou = k => a < k && t >= k;
     if (passou(.01)) { pedraFim = { x: 186, y: TOPO - 30, vx: 0, vy: 0, a: 0 }; plat = 0; }
-    if (FASE < 6) { if (passou(2.3)) { Som.efeito('medalha'); $('#cartao').hidden = false; } return; }
+    if (FASE < 6) { if (passou(2.9)) { Som.efeito('medalha'); $('#cartao').hidden = false; } return; }
     if (passou(2)) { Som.efeito('trava'); poeira(312, TOPO - 40, 4, '#e8d8c0'); } if (passou(3.3)) Som.efeito('trava'); if (passou(3.6)) Som.efeito('pedrinha');
     if (t > 3.4) { const p = pedraFim; if (p.x > bordaX(TOPO + 12) - 14) p.vx -= 34 * dt; else { p.vy += 240 * dt; p.vx *= 1 - dt * 1.4; } p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.vx * dt / 30; plat = grampo((t - 4.8) / 2.8, 0, 1); plat = plat * plat * (3 - 2 * plat); }
     if (passou(7.6)) { Som.efeito('trava'); Som.fase(0); } if (passou(TF + 4)) $('#cume p').classList.add('on'); if (passou(TF + 9)) { $('#cartao').hidden = false; Som.efeito('medalha'); }
@@ -281,11 +283,11 @@ const Jogo = (() => {
     g = c.createLinearGradient(0, H - 230, 0, H); g.addColorStop(0, 'rgba(33,20,43,0)'); g.addColorStop(1, 'rgba(33,20,43,.7)'); c.fillStyle = g; c.fillRect(0, H - 230, W, 230);
   }
   function macacosNaFogueira(X, Y, k) { // de pé ao lado do fogo, virado para ele
-    const chaoY = Y + 517 * k, alt = 214 * k, um = (j, x, y, a, e = 1) => { if (a <= 0) return; const q = MACACOS[j], pr = !livre(q, salvo), f = VIRADO[q.id] ? -1 : 1; c.save(); c.globalAlpha = a; c.translate(x, y); sombraPe(c, 88 * k * e, q.id === 'monge' ? .22 : .42); if (q.id === 'monge') c.translate(0, -9 * k + Math.sin(agora * 1.1) * 4 * k); c.scale(f, 1); macacoPerto(c, q.id, salvo.calmo ? agora * .4 : agora, alt * e, corLenco(), pr); c.restore(); };
+    const chaoY = Y + 517 * k, alt = 214 * k, um = (j, x, y, a, e = 1, senta = true) => { if (a <= 0) return; const q = MACACOS[j], pr = !livre(q, salvo), f = VIRADO[q.id] ? -1 : 1; c.save(); c.globalAlpha = a; c.translate(x, y); sombraPe(c, 88 * k * e, q.id === 'monge' ? .22 : .42); if (q.id === 'monge') c.translate(0, -9 * k + Math.sin(agora * 1.1) * 4 * k); if (!pr && senta && temPose(q.id)) c.translate(16 * k, -8 * k); c.scale(f, 1); if (!pr && senta && temPose(q.id)) macacoDescansa(c, q.id, agora, est === 'fogueira' ? tEst : 0, caiu, alt * e / 418, corLenco(), salvo.calmo); else macacoPerto(c, q.id, salvo.calmo ? agora * .4 : agora, alt * e, corLenco(), pr); c.restore(); };
     if (est !== 'abertura') { const g = giro - desliza / 230; for (let j = 0; j < MACACOS.length; j++) { const d = j - g; if (Math.abs(d) < 1) um(j, X + (124 + d * 250) * k, chaoY - Math.abs(d) * 6 * k, 1 - Math.abs(d) ** 2, 1 - Math.abs(d) * .12); else if (Math.abs(d) < 2) atlasDe(MACACOS[j].id, 1); } return; }
     // Abertura: chega em três pulos, para junto do fogo e respira
     const t = tEst, s = (a, b) => { const q = grampo((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); }, u = grampo((t - .3) / 1.8, 0, 1), j = MACACOS.findIndex(m => m.id === quem());
-    um(j, X + lerp(-110, 124, u) * k, chaoY - Math.abs(Math.sin(u * Math.PI * 3)) * 46 * (1 - u * .5) * k, 1);
+    um(j, X + lerp(-110, 124, u) * k, chaoY - Math.abs(Math.sin(u * Math.PI * 3)) * 46 * (1 - u * .5) * k, 1, 1, u >= 1);
     const esc = 1 - s(2.2, 4); if (esc > 0) { c.fillStyle = `rgba(30,16,44,${esc * .5})`; c.fillRect(0, 0, W, H); } // a montanha aparece quando ele respira
   }
   function desenharParede() {
@@ -331,6 +333,13 @@ const Jogo = (() => {
     if (est === 'cume') return corpo.pegou ? Math.max(34, naLista(PEGA, tempoCume)) : 0;
     return parado(agora);
   }
+  function poseNova(p) { // poses pintadas para momentos especiais; -1 = segue nos quadros comuns
+    if (!temPose(quem())) return -1;
+    if (est === 'preso' && p < .06 && !(corpo.pegou && tEst < .49)) { if (presa.tipo === 'amarela' && trincas > 1) return TRIZ; if (!toque && tEst > 6 && (tEst - 6) % 9 < 2.8) return CANSADO; }
+    if (est === 'ar') { if (corpo.largou && tEst < .38) return ESCORREGA; if (corpo.mortal && tEst > .17 && m.vy < -130) return MORTAL; }
+    if (est === 'queda' && corpo.golpe && tEst < .6) return ATINGIDO;
+    return -1;
+  }
   function desenharMacaco() {
     const id = quem(), f = Math.abs(corpo.fv) < .15 ? .15 * (Math.sign(corpo.fv) || 1) : corpo.fv, q = quadroDe(corpo.carga); let y = 0;
     if (est === 'chegada') { const k = grampo(tEst / (chegouRepetindo ? .3 : .45), 0, 1); y = 150 * (1 - k) ** 2; } // sobe num salto até a primeira pedra
@@ -338,7 +347,10 @@ const Jogo = (() => {
     c.save(); c.translate(m.x + corpo.dx, m.y + corpo.dy + y);
     const e = grampo(corpo.est, -14, 26), tr = est === 'preso' && presa?.tipo === 'amarela' && trincas ? Math.sin(agora * 60) * trincas * .6 : est === 'preso' && corpo.carga > .9 ? Math.sin(agora * 46) * .5 : 0;
     if (est === 'queda') { const [px, py] = peitoDe(id, q); c.translate(px * f, py); c.rotate(corpo.th + corpo.gira * 1.5); c.translate(-px * f, -py); } else c.rotate(corpo.th * (est === 'ar' ? 1 : .8));
-    c.translate(tr, 0); c.scale(1 - e * .004, 1 + e * .006); figura(q, f); c.restore();
+    const nova = poseNova(corpo.carga), E = ESC_M * 1.08; if (nova !== corpo.nova) { if (est === 'preso') corpo.vest += 70; corpo.nova = nova; } // um solavanco disfarça a troca
+    c.translate(tr, 0); c.scale(1 - e * .004, 1 + e * .006);
+    if (nova < 0) figura(q, f); else { c.scale(f, 1); if (nova === MORTAL || nova === ATINGIDO) c.translate(...peitoDe(id, q)); if (nova === MORTAL) c.rotate(TAU * grampo((tEst - .17) / ((corpo.mortal - 130) / CFG.gravidade - .17), 0, 1)); pose(c, id, nova, E, corLenco()); }
+    c.restore();
   }
   function desenharCume() { // platô pintado, com a bandeira e a pedra
     const y = TOPO + 8, fim = FASE === 6, b = bordaX(y), t = fim && est === 'cume' ? tempoCume : 0, q = pedraFim || { x: 186, y: y - 38, a: 0 }, corda = (...p) => { c.beginPath(); p.forEach((a, i) => i ? c.lineTo(...a) : c.moveTo(...a)); c.strokeStyle = '#2a1626'; c.lineWidth = 5.4; c.stroke(); c.strokeStyle = '#d9a648'; c.lineWidth = 3; c.stroke(); c.setLineDash([3, 4]); c.strokeStyle = '#8a5a1e'; c.lineWidth = 1; c.stroke(); c.setLineDash([]); };
@@ -353,9 +365,14 @@ const Jogo = (() => {
     if (fim) { if (q.y <= y - 20) desenharPedraFim(q); } else { peca(c, 'mastro', 282, y - 124, 118, 130); peca(c, 'pedra', 262, y - 58, 88, 65); }
   }
   const desenharPedraFim = q => { if (q.y > TOPO + 800) return; c.save(); c.translate(q.x, q.y); c.rotate(q.a); elipse(c, 0, 0, 40, 32); c.save(); c.clip(); peca(c, 'pedra', -44, -34, 88, 74); c.restore(); c.strokeStyle = '#2a1a26'; c.lineWidth = 2.6; c.stroke(); c.restore(); };
-  function noPlato(x, y, f, e = 1) { c.save(); c.translate(x, y); sombraPe(c, 52 * e); if (quem() === 'monge') c.translate(0, -7 + Math.sin(agora * 2) * 2); c.scale(f * (VIRADO[quem()] ? -1 : 1), 1); if (!macacoPerto(c, quem(), agora, 112 * e, corLenco())) macaco(c, quem(), (agora * 6 | 0) % 8, corLenco()); c.restore(); }
+  function noPlato(x, y, f, e = 1) { if (temPose(quem())) { const s = Math.sin(agora * 1.8) * .01; c.save(); c.translate(x, y); sombraPe(c, 52); c.scale(f, e + s); pose(c, quem(), est === 'cume' && (tempoCume > 13 || FASE < 6 && tempoCume % 7 > 4.4) ? GRITA : ORGULHO, ESC_M * .96, corLenco()); c.restore(); return; } c.save(); c.translate(x, y); sombraPe(c, 52 * e); if (quem() === 'monge') c.translate(0, -7 + Math.sin(agora * 2) * 2); c.scale(f * (VIRADO[quem()] ? -1 : 1), 1); if (!macacoPerto(c, quem(), agora, 112 * e, corLenco())) macaco(c, quem(), (agora * 6 | 0) % 8, corLenco()); c.restore(); }
   function saltinho(k, x0, y0, x1, y1, f) { c.save(); c.translate(lerp(x0, x1, k), lerp(y0, y1, k) - Math.sin(k * Math.PI) * 52 - 126 * k); figura(k < .2 ? 18 : k < .5 ? 19 : 22 + (k * 6 | 0) % 4, f); c.restore(); }
-  function macacoCume() { const t = tempoCume, k = grampo((t - .3) / .7, 0, 1), x = 210; if (t < .3) return desenharMacaco(); if (k < 1) return saltinho(k, m.x, m.y, x, TOPO + 8, x > m.x ? 1 : -1); noPlato(x, TOPO + 8, 1, 1 + .1 * Math.max(0, .3 - (t - 1)) * Math.sin(t * 30)); }
+  const CHEGANDO = [[.7, PUXA], [1.1, APOIA], [1.55, LEVANTA], [2, ORGULHO], [2.35, BATE], [4.4, GRITA]]; // sobe na borda, levanta e comemora
+  function macacoSobeNoTopo(t) {
+    const i = naLista(CHEGANDO, t), y = TOPO + 8, k = grampo((t - 1.1) / .8, 0, 1), sai = i === PUXA ? grampo((t - .3) / .4, 0, 1) * 10 : 0, g = i === GRITA ? Math.sin(t * 38) * (salvo.calmo ? 0 : 1.1) * Math.max(0, 3.4 - t) : 0, p = i === BATE ? Math.sin(grampo((t - 2) / .35, 0, 1) * Math.PI) * 7 : 0;
+    c.save(); c.translate(lerp(m.x, 210, k * k * (3 - 2 * k)) + g, y - sai - p); if (i !== PUXA) sombraPe(c, 52); const s = Math.sin(t * 9) * .008; c.scale(1, 1 + s); pose(c, quem(), i, ESC_M * .96, corLenco()); c.restore();
+  }
+  function macacoCume() { if (temPose(quem()) && tempoCume >= .3 && tempoCume < 4.4) return macacoSobeNoTopo(tempoCume); const t = tempoCume, k = grampo((t - .3) / .7, 0, 1), x = 210; if (t < .3) return desenharMacaco(); if (k < 1) return saltinho(k, m.x, m.y, x, TOPO + 8, x > m.x ? 1 : -1); noPlato(x, TOPO + 8, 1, 1 + .1 * Math.max(0, .3 - (t - 1)) * Math.sin(t * 30)); }
   function macacoFinal() { // salta para o platô, solta a pedra e espera os outros
     const t = tempoCume, k = grampo((t - .3) / .7, 0, 1), x = 252; if (t < .3) return desenharMacaco(); if (k < 1) return saltinho(k, m.x, m.y, x, TOPO + 8, 1); const emp = t > 2.6 && t < 3.6 ? Math.sin((t - 2.6) * Math.PI) * 24 : 0, sai = grampo((t - 4.6) / .8, 0, 1); noPlato(x - emp + sai * 34, TOPO + 8, t < 1.6 ? 1 : -1);
     const outros = MACACOS.filter(q => q.id !== quem() && livre(q, salvo)), py = lerp(TOPO + 628, TOPO + 14, plat); // chegam na plataforma e cada um salta para o seu lugar
@@ -364,7 +381,7 @@ const Jogo = (() => {
 
   // ---- Fogueira: escolher macaco, fases, oficina e ajustes ----
   let vendo = 0, giro = 0, desliza = 0;
-  const FRUTINHA = '<svg class="ic" role="img" aria-label="com fruta"><use href="#fruta"/></svg>', ARRUELA = '<svg class="ic" role="img" aria-label="Prestígio"><use href="#arruela"/></svg>';
+  const FRUTINHA = '<svg class="ic" role="img" aria-label="com fruta"><use href="#fruta"/></svg>', ARRUELA = '<img class="ic" src="assets/ui/porca.webp" alt="Prestígio">';
   function fimAbertura() { ir('fogueira'); giro = vendo; $('#legenda').classList.remove('on'); $('#inicio').classList.add('on'); if (novos.length) ficha(novos.shift(), true); }
   function passar(d) { const v = grampo(vendo + d, 0, MACACOS.length - 1); if (v === vendo) return; giro -= desliza / 230; desliza = 0; vendo = v; Som.efeito('toque'); if (livre(MACACOS[v], salvo)) { salvo.macaco = MACACOS[v].id; salvar(); } placa(); }
   function placa() {
@@ -377,8 +394,8 @@ const Jogo = (() => {
   $('#pfechar').onclick = fechar; let retrato = null;
   function ficha(q, novo) { painel(novo ? 'Chegou mais um!' : 'Garagismo', `<article class="ficha"><small>Garagismo <i>/</i> ${String(MACACOS.indexOf(q) + 1).padStart(2, '0')} <i>/</i> ${q.lema}</small><h3>${q.nome}</h3><b>${q.todos ? 'Lendário • ' : ''}${q.pede}</b>${q.texto.map(t => `<p>${t}</p>`).join('')}<canvas id="retrato" width="720" height="700" role="img" aria-label="${q.nome}"></canvas>${novo ? `<button class="grande" data-f="usar" data-v="${q.id}">Subir com ${q.nome}</button>` : ''}</article>`); retrato = [$('#retrato').getContext('2d'), q.id, 600]; if (novo) Som.efeito('medalha'); }
   function fases() {
-    const estrela = n => MEDALHAS.map((m, i) => `<i class="${i < n ? 'on' : ''}" title="${m.nome}"></i>`).join('');
-    painel('Fases', FASES.map((f, i) => { const s = salvo.fases[i], aberta = !i || salvo.fases[i - 1].feita; return `<div class="linha ${!completa() && salvo.fase === i ? 'sel' : ''} ${aberta ? '' : 'fechada'}"><button data-f="fase" data-v="${i}" ${aberta ? '' : 'disabled'}><b>${i + 1}. ${f.nome}</b><span>${milhar(i * 1000)} a ${milhar(i * 1000 + 1000)} m • modo ${f.modo.toLowerCase()}</span><span class="tempo">${s.t ? `${relogio(s.t)}${s.fr ? FRUTINHA : ''}` : aberta ? 'Sem tempo ainda' : 'Termine a fase anterior'}</span><span class="meds" aria-label="${s.med} de 3 medalhas">${estrela(s.med)}</span></button>${s.t ? `<button class="mini" data-f="desafiar" data-v="${i}">Desafiar</button>` : ''}</div>`; }).join('')
+    const estrela = n => MEDALHAS.map((m, i) => `<img src="assets/ui/${i < n ? 'porca' : 'apagada'}.webp" alt="" title="${m.nome}">`).join('');
+    painel('Fases', FASES.map((f, i) => { const s = salvo.fases[i], aberta = !i || salvo.fases[i - 1].feita; return `<div class="linha ${!completa() && salvo.fase === i ? 'sel' : ''} ${aberta ? '' : 'fechada'}"><button data-f="fase" data-v="${i}" ${aberta ? '' : 'disabled'}><img class="mundo" src="assets/ui/f${i + 1}.webp" alt=""><b>${i + 1}. ${f.nome}</b><span>${milhar(i * 1000)} a ${milhar(i * 1000 + 1000)} m • modo ${f.modo.toLowerCase()}</span><span class="tempo">${s.t ? `${relogio(s.t)}${s.fr ? FRUTINHA : ''}` : aberta ? 'Sem tempo ainda' : 'Termine a fase anterior'}</span><span class="meds" aria-label="${s.med} de 3 medalhas">${aberta ? estrela(s.med) : '<img class="cadeado" src="assets/ui/cadeado.webp" alt="Trancada">'}</span></button>${s.t ? `<button class="mini" data-f="desafiar" data-v="${i}">Desafiar</button>` : ''}</div>`; }).join('')
       + `<div class="linha ${completa() ? 'sel' : ''}"><button data-f="fase" data-v="7"><b>Subida completa</b><span>As sete fases seguidas, 0 a 7.000 m. Caiu, volta ao começo da fase e o relógio continua.</span><span class="tempo">${salvo.completa ? `Melhor: ${relogio(salvo.completa.t)}${salvo.completa.fr ? FRUTINHA : ''}` : ''}${salvo.corrida ? `${salvo.completa ? '<br>' : ''}Em andamento: fase ${salvo.corrida.f + 1}, ${relogio(salvo.corrida.t)}` : ''}</span></button>${salvo.completa ? '<button class="mini" data-f="desafiar" data-v="7">Desafiar</button>' : ''}</div>${salvo.corrida ? '<button class="solto" data-f="zerar">Recomeçar a subida completa do zero</button>' : ''}<h3>Medalhas de tempo</h3>${FASES.map((f, i) => `<p class="fina">${i + 1}. ${CFG.medalhas[i].map((t, k) => `${MEDALHAS[k].nome} ${relogio(t).slice(0, -2)}`).join(' • ')}</p>`).join('')}`);
   }
   function oficina(rolar = 0) {
@@ -388,7 +405,7 @@ const Jogo = (() => {
     for (const k of document.querySelectorAll('[data-r]')) { const r = LENCOS.find(r => r.id === k.dataset.r), x = k.getContext('2d'), im = imagem('lenco.webp'), pinte = () => { const [a, z] = tela(144, 144, 1); z.drawImage(im, 4, 14, 136, 136 * im.naturalHeight / im.naturalWidth); if (r.cor) { const [b, w] = tela(144, 144, 1), [,, l] = [0, 0, (rgb(r.cor)[0] * .3 + rgb(r.cor)[1] * .59 + rgb(r.cor)[2] * .11) / 255]; w.drawImage(a, 0, 0); w.globalCompositeOperation = 'color'; w.fillStyle = r.cor; w.fillRect(0, 0, 144, 144); w.globalCompositeOperation = l > .36 ? 'overlay' : 'multiply'; w.globalAlpha = Math.min(.9, Math.abs(l - .36) * 1.9); w.fillRect(0, 0, 144, 144); w.globalAlpha = 1; w.globalCompositeOperation = 'destination-in'; w.drawImage(a, 0, 0); x.drawImage(b, 0, 0); } else x.drawImage(a, 0, 0); }; pronta(im) ? pinte() : im.addEventListener('load', pinte); }
     retrato = [$('#previa').getContext('2d'), quem(), 430]; $('#pcorpo').scrollTop = rolar;
   }
-  function desenharRetrato() { const [x, id, alt] = retrato, w = x.canvas.width, h = x.canvas.height; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.translate(w * (.5 + (APOIO[id][1] - .5) * (VIRADO[id] ? -1 : 1) * alt / 480 * CELG / w), h * .94); sombraPe(x, w * .34, .3); x.scale(VIRADO[id] ? -1 : 1, 1); macacoPerto(x, id, agora, alt, corLenco()); }
+  function desenharRetrato() { const [x, id, alt] = retrato, w = x.canvas.width, h = x.canvas.height; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.translate(w * (.5 + (APOIO[id][1] - .5) * (VIRADO[id] ? -1 : 1) * alt / 480 * CELG / w), h * .94); sombraPe(x, w * .34, .3); x.scale(VIRADO[id] ? -1 : 1, 1); if (alt < 500 && temPose(id)) { x.translate(24, 0); x.scale(1, 1 + Math.sin(agora * 1.7) * .011); pose(x, id, OLHA, 1.12, corLenco()); } else macacoPerto(x, id, agora, alt, corLenco()); }
   function ajustes() {
     painel('Ajustes', `<div class="ops">${OPS}</div><h3>Como jogar</h3><p><b>Pular:</b> segure, puxe o dedo para trás e solte. Puxou para a esquerda, ele salta para a direita. Quanto mais tempo segurando, mais longe.</p><p><b>Agarrar:</b> no ar, toque quando o macaco passar pela pedra.</p><p><b>Verde</b> segura sempre. <b>Amarela</b> quebra em pouco tempo e depois nasce de novo. <b>Vermelha</b> tem espinho.</p><p><b>Névoa:</b> começa a subir aos 100 m de cada fase e espera na pedra dos 500 m.</p>
       <h3>Guardar o progresso</h3><p>Tudo fica só neste aparelho. Copie o código para guardar ou levar para outro.</p><textarea id="codigo" rows="3" aria-label="Código do progresso" spellcheck="false" autocapitalize="off"></textarea><div class="dupla"><button data-f="copiar">Copiar meu código</button><button data-f="colar">Usar este código</button></div><p id="caviso" role="status"></p>`); ops();
@@ -440,6 +457,7 @@ const Jogo = (() => {
   let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(medir, 120); });
   { const d = /^([0-7])\.(\d{3,7})\.([a-z]+)$/.exec(new URLSearchParams(location.search).get('desafio') || ''); if (d) { salvo.desafio = { f: +d[1], t: d[2] / 10, q: MACACOS.some(m => m.id === d[3]) ? d[3] : 'garagista' }; if (d[1] === '7') salvo.modo = 'completa'; else if (d[1] === '0' || salvo.fases[d[1] - 1].feita) { salvo.modo = 'fase'; salvo.fase = +d[1]; } salvar(); try { history.replaceState(null, '', location.pathname); } catch (e) {} } }
   if (salvo.fase || completa()) trocarFase(completa() ? salvo.corrida?.f || 0 : salvo.fase);
+  if (POSES[quem()]) { atlasDe(quem(), 2); mascara(quem(), 2); }
   medir(); ops(); fogueira(); $('#inicio').classList.remove('on'); ir('abertura'); giro = vendo; veu = 1; setTimeout(() => est === 'abertura' && $('#legenda').classList.add('on'), 3000); requestAnimationFrame(laco);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
   return {
