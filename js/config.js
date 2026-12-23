@@ -29,6 +29,24 @@ const CFG = {
   nevoaDistIni: 32,      // m: distância máxima atrás da mão, no começo
   nevoaDistFim: 24,      // e no fim
   descanso: 500,         // m em que a névoa para enquanto o macaco descansa
+  // Obstáculos (onde ficam: js/obstaculos.js; como funcionam: js/perigos.js)
+  roldanaDesce: 40,      // px que a plataforma desce com o macaco pendurado
+  roldanaVel: 15,        // px/s
+  tempoMolhada: 3.8,     // s até a mão escorregar da pedra molhada
+  tempoSeca: 4.6,        // s até a mão cansar na pedra quente de sol
+  vapor: [3.6, 0.9, 1.1, 0.4],   // s: parado, avisando, soprando, sumindo
+  martelo: [3.7, 0.8, 0.5],      // s: erguido, tremendo, abaixado
+  vento: [4.2, 1, 2.6],          // s: calmo, avisando, soprando
+  ventoForca: 130,       // px/s² no meio da rajada
+  maquinaInicio: 900,    // m em que a máquina do Encarregado toma o lugar da névoa, na fase 7
+  maquinaDist: 17,       // m: distância máxima dela atrás da mão
+  // Lenços
+  lencoMusgo: 1.4,       // a amarela dura mais
+  lencoFeira: 1.25,      // Prestígio ganho na subida
+  lencoTrovao: 1.35,     // rapidez da carga
+  lencoCarvao: 11,       // px a mais de alcance para cada lado
+  lencoAlvorada: 500,    // impulso do segundo salto
+  lencoEstacao: [100, 0.88],     // m a mais até a névoa acordar e velocidade dela
   // Queda e textos
   tempoQueda: 1.35,      // s até a fogueira (o roteiro pede até 1,5)
   tempoFrase: 5.5,

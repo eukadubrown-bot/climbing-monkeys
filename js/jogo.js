@@ -1,7 +1,7 @@
 // Estados: abertura → fogueira → chegada → preso ⇄ ar → (rompendo) → queda → fogueira; e, no topo, cume.
 const Jogo = (() => {
   const $ = q => document.querySelector(q), palco = $('#palco'), cv = $('#tela'), c = cv.getContext('2d', { alpha: false });
-  const foto = imagem('fogueira.webp'), DA_PEDRA = ['pedras.webp', 'parede1.webp', 'parede2.webp', 'rodas.webp', 'chao.webp'];
+  const foto = imagem('acampamento.webp'), DA_PEDRA = ['pedras.webp', 'parede1.webp', 'parede2.webp', 'rodas.webp', 'chao.webp'];
   DA_PEDRA.forEach(imagem); // já vão carregando durante a abertura
   const W = CFG.largura; let H = 800, S = 2, agora = 0;
 
@@ -13,15 +13,16 @@ const Jogo = (() => {
   function limpar(o) { // aceita só o que o jogo conhece: vale para o aparelho e para o código de cópia
     o = o && typeof o === 'object' ? o : {}; const f = Array.isArray(o.fases) ? o.fases : [], antigo = !Array.isArray(o.fases), r = {};
     for (const k of ['recorde', 'quedas', 'cumes', 'saltos', 'prest', 'ganho']) r[k] = Math.floor(num(o[k], 0, 1e7));
+    r.dicas = Object.keys(DICAS).filter(k => Array.isArray(o.dicas) && o.dicas.includes(k)); const pano = l => ids(LENCOS).includes(l) ? l : 'origem';
     for (const k of ['viuNevoa', 'viuAmarela', 'sabeSaltar', 'sabeAgarrar']) r[k] = !!o[k]; for (const k of ['musica', 'sons']) r[k] = o[k] !== false;
     r.calmo = o.calmo ?? matchMedia('(prefers-reduced-motion:reduce)').matches; r.fruta = o.fruta ? 1 : 0;
-    r.fases = FASES.map((_, i) => { const q = f[i] || {}; return { t: num(q.t, 0, 36000), fr: !!q.fr, med: Math.floor(num(q.med, 0, 3)), feita: !!q.feita }; });
+    r.fases = FASES.map((_, i) => { const q = f[i] || {}; return { t: num(q.t, 0, 36000), fr: !!q.fr, med: Math.floor(num(q.med, 0, 3)), feita: !!q.feita, l: pano(q.l) }; });
     if (antigo && r.cumes) { r.fases[0] = { t: num(o.melhor, 0, 36000), fr: false, med: 0, feita: true }; r.prest = r.ganho = 250; } else if (antigo) r.prest = r.ganho = Math.floor(r.recorde / 100) * 10;
     r.fase = Math.floor(num(o.fase, 0, 6)); if (r.fase && !r.fases[r.fase - 1].feita) r.fase = 0; r.modo = o.modo === 'completa' ? 'completa' : 'fase';
     r.tops = ids(MACACOS).filter(x => Array.isArray(o.tops) && o.tops.includes(x)); r.macaco = MACACOS.some(m => m.id === o.macaco && livre(m, r)) ? o.macaco : 'garagista';
     r.lencos = ids(LENCOS).filter(x => x === 'origem' || Array.isArray(o.lencos) && o.lencos.includes(x)); r.lenco = r.lencos.includes(o.lenco) ? o.lenco : 'origem';
     if (Array.isArray(o.roupas)) for (const x of new Set(o.roupas)) r.prest += num(ROUPA_ANTIGA[x], 0, 400); // as roupas dos bonecos antigos voltam como Prestígio
-    const c = o.corrida, d = o.desafio; r.corrida = c && Number.isInteger(c.f) && c.f >= 0 && c.f < 7 ? { f: c.f, t: num(c.t, 0, 360000), fr: !!c.fr } : null; r.completa = o.completa && num(o.completa.t, 0, 360000) ? { t: o.completa.t, fr: !!o.completa.fr } : null;
+    const c = o.corrida, d = o.desafio; r.corrida = c && Number.isInteger(c.f) && c.f >= 0 && c.f < 7 ? { f: c.f, t: num(c.t, 0, 360000), fr: !!c.fr } : null; r.completa = o.completa && num(o.completa.t, 0, 360000) ? { t: o.completa.t, fr: !!o.completa.fr, l: pano(o.completa.l) } : null;
     r.desafio = d && Number.isInteger(d.f) && d.f >= 0 && d.f < 8 && num(d.t, 0, 360000) ? { f: d.f, t: d.t, q: ids(MACACOS).includes(d.q) ? d.q : 'garagista' } : null; return r;
   }
   const salvo = limpar((() => { try { return JSON.parse(localStorage.getItem(CH)); } catch (e) { return null; } })());
@@ -32,15 +33,17 @@ const Jogo = (() => {
   let est = 'abertura', tEst = 0, pausado = false;
   const m = { x: verdes[0].x, y: 0, vx: 0, vy: 0 };           // a mão: é ela que obedece à física
   const corpo = { th: 0, vth: 0, est: 0, vest: 0, f: 1, fv: 1, gira: 0, dx: 0, dy: 0, carga: 0, pegou: false, solto: 0, antes: -1, nova: -1, mortal: 0, largou: false, golpe: false };
+  let usouAlvorada = false, tempoAmarela = CFG.tempoAmarela;
   let presa = verdes[0], origem = null, saiu = true, camY = 0, sobra = 0;
   let toque = null, carga = 0, arraste = 0, trava = 0, fechada = 0, susto = 0, tentativa = 0, setorVisto = -1, setorMax = 0, ultimaDur = 99, ultima = '', cansou = 0;
   let veu = 0, veuAlvo = 0, parts = [], raio = 0, raioX = 40, raioS = 1, ventoY = 0, chegouRepetindo = false, tempoCume = 0, amarrando = 0;
   let mundo = 0, crono = 0, correndo = false, nevoa = null, gasto = 0, trincas = 0, tAviso = 0, descansando = false; // nevoa = y do topo da névoa
   let base = 0, comFruta = false, usouFruta = false, segura = null, topoGanho = 0, motivo = '', novos = [];
   const partidas = () => salvo.quedas + salvo.cumes, quem = () => salvo.macaco, completa = () => salvo.modo === 'completa';
-  function trocarFase(f) { if (f !== FASE || !verdes.length || verdes[0] !== AGARRAS[0]) { montarFase(f); PAL = palDaFase(f); verdes = AGARRAS.filter(h => h.rota); ULTIMA = verdes.at(-1); limparCaches(); } Som.fase(f); }
+  function trocarFase(f) { if (f !== FASE || !verdes.length || verdes[0] !== AGARRAS[0]) { montarFase(f); PAL = palDaFase(f); verdes = AGARRAS.filter(h => h.rota); ULTIMA = verdes.at(-1); Perigos.preparar(); limparCaches(); } Som.fase(f); }
   function ganhar(n) { salvo.prest += n; salvo.ganho += n; }
   function quemChegou(faz) { const antes = MACACOS.filter(m => !livre(m, salvo)); faz(); for (const m of antes) if (livre(m, salvo)) novos.push(m); }
+  const comLenco = id => salvo.lenco === id, rende = n => Math.round(n * (comLenco('feira') ? CFG.lencoFeira : 1)), selo = l => l && l !== 'origem' ? `<img class="ic selo" src="assets/ui/l-${l}.webp" alt="${LENCOS.find(q => q.id === l).nome}">` : '';
   const corLenco = () => LENCOS.find(l => l.id === salvo.lenco).cor;
 
   function ir(e) { est = e; tEst = 0; }
@@ -63,7 +66,7 @@ const Jogo = (() => {
     detalhe = ''; usouFruta = false; topoGanho = 0; segura = verdes[0]; $('#cartao').hidden = true; motivo = ''; if (!completa()) { base = 0; comFruta = false; }
     ir('chegada'); chegouRepetindo = partidas() > 0; presa = verdes[0]; origem = null; saiu = true;
     m.x = presa.x; m.y = presa.y; m.vx = m.vy = 0; Object.assign(corpo, { th: 0, vth: 0, est: 0, vest: 0, f: 1, fv: 1, gira: 0, dx: 0, dy: 0, carga: 0, pegou: false, solto: 0, antes: -1 });
-    toque = null; carga = arraste = trava = fechada = susto = tentativa = 0; setorVisto = -1; setorMax = 0; sobra = 0; parts = []; mundo = crono = gasto = trincas = tAviso = 0; correndo = descansando = false; nevoa = null; hc = ''; for (const h of AGARRAS) { h.quebrada = false; h.x = xEm(h, 0); } m.x = presa.x;
+    toque = null; carga = arraste = trava = fechada = susto = tentativa = 0; setorVisto = -1; setorMax = 0; sobra = 0; parts = []; mundo = crono = gasto = trincas = tAviso = 0; correndo = descansando = false; nevoa = null; maquina = 0; hc = ''; for (const h of AGARRAS) { h.quebrada = false; h.x = xEm(h, 0); } m.x = presa.x; Perigos.zerar(); usouAlvorada = false; tempoAmarela = CFG.tempoAmarela * (comLenco('musgo') ? CFG.lencoMusgo : 1);
     camY = m.y - H * CFG.alturaMao; veu = 1; veuAlvo = 0;
     $('#inicio').hidden = true; $('#cume').hidden = true; $('#hud').hidden = $('#bpausa').hidden = false; hud(true);
     if (depoisDoCume) dica('');
@@ -73,7 +76,7 @@ const Jogo = (() => {
     if (est !== 'fogueira' || !livre(MACACOS[vendo], salvo)) return; Som.efeito('toque'); if (completa()) { const c = salvo.corrida ||= { f: 0, t: 0, fr: false }; base = c.t; comFruta = c.fr; }
     subir(completa() ? salvo.corrida.f : salvo.fase);
   }
-  function subir(f) { trocarFase(f); imagensDaFase = [...DA_PEDRA.map(imagem), atlasDe(quem()), mascara(quem()), ...(POSES[quem()] ? [atlasDe(quem(), 2), mascara(quem(), 2)] : []), ...PAL.map((_, i) => fundo(f, i))]; $('#inicio').hidden = $('#cartao').hidden = $('#cume').hidden = true; if (imagensDaFase.every(pronta)) return chegar(); ir('espera'); espera = 0; dica('Buscando a montanha…'); }
+  function subir(f) { trocarFase(f); imagensDaFase = [...DA_PEDRA.map(imagem), atlasDe(quem()), mascara(quem()), ...(POSES[quem()] ? [atlasDe(quem(), 2), mascara(quem(), 2)] : []), ...PAL.map((_, i) => fundo(f, i)), ...Perigos.pronto()]; $('#inicio').hidden = $('#cartao').hidden = $('#cume').hidden = true; if (imagensDaFase.every(pronta)) return chegar(); ir('espera'); espera = 0; dica('Buscando a montanha…'); }
   let tFrase = 0;
   function recado(a, b, seg) { const f = $('#frase'); f.children[0].textContent = a; f.children[1].textContent = b; f.classList.add('on'); tFrase = seg; }
   const frase = (i, seg) => recado(...FASES[FASE].est[i], seg);
@@ -102,9 +105,16 @@ const Jogo = (() => {
     const i = impulso(carga, arraste); m.vx = i.vx; m.vy = i.vy; origem = presa; presa = null; saiu = false; correndo = true; trava = 0; fechada = 0; ir('ar'); sobra = 0; corpo.largou = corpo.golpe = false; corpo.mortal = i.p > .9 && !salvo.calmo && Math.random() < .4 ? -i.vy : 0;
     salvo.saltos++; if (tentativa > 0) salvo.sabeSaltar = true; Som.efeito('salto'); corpo.dx = corpo.dy = 0; poeira(m.x, m.y, 5, corParede(-m.y / CFG.pxPorMetro, 'luz'));
   }
-  const aoAlcance = () => { for (const h of AGARRAS) if (!h.quebrada && Math.abs(h.y - m.y) <= CFG.alcanceY && alcanca(h, m.x, m.y) && (saiu || h !== origem)) return h; return null; };
+  const aoAlcance = () => { for (const h of AGARRAS) if (!h.quebrada && Math.abs(h.y - m.y) <= CFG.alcanceY && alcanca(h, m.x, m.y) && (saiu || h !== origem)) return h;
+    if (comLenco('carvao')) { const e = CFG.lencoCarvao; for (const h of AGARRAS) if (!h.quebrada && h.tipo !== 'vermelha' && Math.abs(h.y - m.y) <= CFG.alcanceY + e && Math.abs(m.x - h.x) <= h.w / 2 + CFG.alcanceX + e && (saiu || h !== origem)) return h; } return null; };
+  function derrubar(tipo, dir) { // um obstáculo soltou a mão: ainda dá para segurar de novo
+    origem = presa; presa = null; saiu = true; m.vy = toque ? -200 : -150; toque = null; carga = arraste = trava = sobra = 0; m.vx = dir * 26; // com o dedo já na tela, sobra mais tempo para tocar
+    corpo.largou = true; corpo.golpe = false; corpo.mortal = corpo.solto = 0; susto = 1; ir('ar'); lembrar('solta'); if (tipo === 'jato' || tipo === 'martelo') folhas(m.x, m.y, 4, '#d8c8b0');
+  }
+  function lembrar(k) { if (salvo.dicas.includes(k)) return; salvo.dicas.push(k); avisar(DICAS[k], 2.8); }
   function agarrar() {
     if (trava > 0) return; const h = aoAlcance(); fechada = .16;
+    if (!h && comLenco('alvorada') && !usouAlvorada && m.vy > 0) { usouAlvorada = true; m.vy = -CFG.lencoAlvorada; m.vx *= .7; corpo.largou = false; corpo.mortal = corpo.solto = 0; saiu = true; ir('ar'); Som.efeito('salto'); folhas(m.x, m.y + 60, 9, '#ff9ac0'); avisar('Segundo salto!', 1.2); return; }
     if (!h) { trava = CFG.novaTentativa; Som.efeito('vazio'); return; }
     if (h.tipo === 'vermelha') { Som.efeito('espinho'); motivo = 'espinho'; corpo.golpe = true; susto = 1; folhas(m.x, m.y, 7, '#d8402f'); cair(); return; }
     if (h.tipo === 'verde') segura = h; presa = h; const vx = m.vx, vy = m.vy; corpo.dx = m.x; corpo.dy = m.y; m.x = pontoDaMao(h, m.x); m.y = h.y; corpo.dx -= m.x; corpo.dy -= m.y; m.vx = m.vy = 0; carga = 0; toque = null;
@@ -114,13 +124,14 @@ const Jogo = (() => {
     ir('preso');
     if (h.tipo === 'verde') { Som.efeito('verde'); folhas(m.x, m.y, 7, '#8cc63a'); }
     else { Som.efeito('amarela'); farelo(h, 5); gasto = trincas = 0; if (!salvo.viuAmarela) { salvo.viuAmarela = true; avisar('Ela vai quebrar: pule logo', 2.4); } }
+    Perigos.agarrou(h); if (est !== 'preso') return;
     const s = setorDe(h.m); setorMax = Math.max(setorMax, s); if (s > setorVisto) { setorVisto = s; frase(s, CFG.tempoFrase); }
   }
   function cair() {
     const alt = grampo(Math.round(-m.y / CFG.pxPorMetro), 0, 999), topo = Math.max(alt, presa ? Math.round(presa.m) : 0, origem ? Math.round(origem.m) : 0);
     toque = null; carga = 0; presa = null; dica(''); susto = 1; topoGanho = Math.max(topoGanho, topo);
     if (salvo.fruta && !usouFruta && segura) { salvo.fruta = 0; usouFruta = comFruta = true; salvar(); ir('resgate'); Som.efeito('fruta'); veuAlvo = 1; motivo = ''; return; }
-    ir('queda'); salvo.quedas++; ultimaDur = tentativa; const g = Math.floor(topoGanho / 100) * 10; if (g) ganhar(g);
+    ir('queda'); salvo.quedas++; ultimaDur = tentativa; const g = rende(Math.floor(topoGanho / 100) * 10); if (g) ganhar(g);
     quemChegou(() => salvo.recorde = Math.max(salvo.recorde, FASE * 1000 + topoGanho)); if (completa()) { base += crono; salvo.corrida = { f: FASE, t: base, fr: comFruta }; } salvar();
     const l = FOGUEIRA[motivo || 'comum']; ultima = l[Math.random() * l.length | 0]; detalhe = `${milhar(FASE * 1000 + topoGanho)} m, ${FASES[FASE].est[setorDe(topoGanho)][0]}${g ? ` • +${g} de Prestígio` : ''}`; motivo = ''; correndo = false; m.vy = Math.max(m.vy, -60); $('#frase').classList.remove('on');
   }
@@ -129,9 +140,9 @@ const Jogo = (() => {
   }
   function vencer() {
     correndo = false; nevoa = null; const F = salvo.fases[FASE], novo = !F.t || crono < F.t, primeira = !F.feita, med = CFG.medalhas[FASE].filter(x => crono <= x).length, l = [], d = salvo.desafio; let g = 100 + (primeira ? 150 : 0);
-    for (let k = F.med; k < med; k++) g += MEDALHAS[k].premio; F.med = Math.max(F.med, med); F.feita = true; if (novo) { F.t = crono; F.fr = usouFruta; } ganhar(g);
-    l.push(`<em>${relogio(crono)}${usouFruta ? FRUTINHA : ''}</em> ${novo ? 'Melhor tempo' : `Melhor: ${relogio(F.t)}`}`); if (med) l.push(`<b>${MEDALHAS[med - 1].nome}</b> ${MEDALHAS[med - 1].texto}`); l.push(`<b>+${g} de Prestígio</b>`);
-    let total = null; if (completa()) { base += crono; if (FASE < 6) { salvo.corrida = { f: FASE + 1, t: base, fr: comFruta }; l.push(`Subida completa: ${relogio(base)}`); } else { total = base; const a = salvo.completa; if (!a || base < a.t) salvo.completa = { t: base, fr: comFruta }; salvo.corrida = null; l.push(`<b>Subida completa: ${relogio(base)}</b>`); } crono = 0; }
+    for (let k = F.med; k < med; k++) g += MEDALHAS[k].premio; F.med = Math.max(F.med, med); F.feita = true; if (novo) { F.t = crono; F.fr = usouFruta; F.l = salvo.lenco; } g = rende(g); ganhar(g);
+    l.push(`<em>${relogio(crono)}${usouFruta ? FRUTINHA : ''}${selo(salvo.lenco)}</em> ${novo ? 'Melhor tempo' : `Melhor: ${relogio(F.t)}${selo(F.l)}`}`); if (med) l.push(`<b>${MEDALHAS[med - 1].nome}</b> ${MEDALHAS[med - 1].texto}`); l.push(`<b>+${g} de Prestígio</b>`);
+    let total = null; if (completa()) { base += crono; if (FASE < 6) { salvo.corrida = { f: FASE + 1, t: base, fr: comFruta }; l.push(`Subida completa: ${relogio(base)}`); } else { total = base; const a = salvo.completa; if (!a || base < a.t) salvo.completa = { t: base, fr: comFruta, l: salvo.lenco }; salvo.corrida = null; l.push(`<b>Subida completa: ${relogio(base)}</b>`); } crono = 0; }
     if (d && (d.f === FASE && F.t <= d.t || d.f === 7 && total !== null && total <= d.t)) { l.push('<b>Desafio vencido!</b>'); salvo.desafio = null; }
     quemChegou(() => { salvo.cumes++; salvo.recorde = Math.max(salvo.recorde, FASE * 1000 + 1000); if (!salvo.tops.includes(quem())) salvo.tops.push(quem()); }); if (!completa() && FASE < 6) salvo.fase = FASE + 1; salvar(); ultima = FASES[FASE].fecha; detalhe = '';
     hud(true); ir('cume'); pePlato = H * .74; tempoCume = 0; amarrando = 0; toque = null; Som.efeito('verde'); folhas(m.x, m.y, 9, '#8cc63a'); $('#bpausa').hidden = true; $('#frase').classList.remove('on'); dica('');
@@ -156,7 +167,7 @@ const Jogo = (() => {
     const jogando = est === 'preso' || est === 'ar'; if (jogando) { tentativa += dt; if (correndo) crono += dt; }
     if (tAviso > 0 && (tAviso -= dt) <= 0) dica('');
     if (est !== 'fogueira' && est !== 'cume' && est !== 'abertura' && est !== 'espera') { // pedras móveis e pedras que renascem
-      mundo += dt; for (const h of AGARRAS) { if (h.amp) { const x = xEm(h, mundo); if (h === presa) m.x += x - h.x; h.x = x; } if (h.quebrada && (h.volta -= dt) <= 0) h.quebrada = false; }
+      mundo += dt; if (est === 'preso' || est === 'ar' || est === 'chegada') Perigos.atualizar(dt); for (const h of AGARRAS) { if (h.amp) { const x = xEm(h, mundo); if (h === presa) m.x += x - h.x; h.x = x; } if (h.quebrada && (h.volta -= dt) <= 0) h.quebrada = false; }
     }
 
     if (est === 'abertura' && tEst > 5.4) fimAbertura();
@@ -165,17 +176,17 @@ const Jogo = (() => {
     if (est === 'fogueira') { giro += (vendo - giro) * Math.min(1, dt * 9); if (!toque) desliza *= 1 - Math.min(1, dt * 12); }
     if (est === 'chegada' && tEst > (chegouRepetindo ? .85 : 1.1)) { ir('preso'); Som.efeito('verde'); setorVisto = 0; frase(0, ultimaDur < CFG.quedaRapida && partidas() ? 1.8 : CFG.tempoFrase); }
     if (est === 'preso') {
-      if (toque) carga += dt;
+      if (toque) carga += dt * (comLenco('trovao') ? CFG.lencoTrovao : 1);
       const p = carga > CFG.cargaInicio ? impulso(carga, arraste).p : 0, incl = carga > CFG.cargaInicio ? -impulso(carga, arraste).a * .16 : 0; corpo.carga += (p - corpo.carga) * Math.min(1, dt * 14);
       corpo.vth += (-(corpo.th - incl) * 34 - corpo.vth * 3.6) * dt; corpo.th += corpo.vth * dt; corpo.vest += (-corpo.est * 190 - corpo.vest * 15) * dt; corpo.est += corpo.vest * dt;
       if (est === 'preso') { susto = Math.max(0, susto - dt * 3); if (!salvo.sabeSaltar || !salvo.sabeAgarrar) dica(tEst > .3 ? tEst > 0 && toque ? 'Puxe para trás e solte' : 'Segure, puxe para trás e solte' : ''); }
       if (presa.tipo === 'amarela') { // racha em três avisos, quebra e larga o macaco no ar: ainda dá para agarrar outra
-        gasto += dt; const n = Math.floor(gasto / CFG.tempoAmarela * 4); if (n > trincas && n < 4) { trincas = n; Som.efeito('racha'); farelo(presa, 3 + n * 2); susto = n > 1 ? .9 : susto; }
-        if (gasto >= CFG.tempoAmarela) { Som.efeito('rompe'); farelo(presa, 22); presa.quebrada = true; presa.volta = CFG.tempoVolta; origem = presa; presa = null; saiu = true; toque = null; carga = 0; trava = 0; sobra = 0; m.vx = 0; m.vy = 40; corpo.largou = true; corpo.golpe = false; corpo.mortal = 0; ir('ar'); }
+        gasto += dt; const n = Math.floor(gasto / tempoAmarela * 4); if (n > trincas && n < 4) { trincas = n; Som.efeito('racha'); farelo(presa, 3 + n * 2); susto = n > 1 ? .9 : susto; }
+        if (gasto >= tempoAmarela) { Som.efeito('rompe'); farelo(presa, 22); presa.quebrada = true; presa.volta = CFG.tempoVolta; origem = presa; presa = null; saiu = true; toque = null; carga = 0; trava = 0; sobra = 0; m.vx = 0; m.vy = 40; corpo.largou = true; corpo.golpe = false; corpo.mortal = 0; ir('ar'); }
       }
     }
     if (est === 'ar') {
-      trava -= dt; sobra += dt; while (sobra >= PASSO) { sobra -= PASSO; passoFisica(m); if (!saiu && !alcanca(origem, m.x, m.y)) saiu = true; }
+      trava -= dt; sobra += dt; while (sobra >= PASSO) { sobra -= PASSO; m.vx += Perigos.vento(mundo) * PASSO; passoFisica(m); if (!saiu && !alcanca(origem, m.x, m.y)) saiu = true; }
       const incl = m.vy < 0 ? corpo.f * grampo((Math.atan2(Math.abs(m.vx), -m.vy) - .62) * .8, -.45, .3) * Math.min(1, -m.vy / 260) : 0; corpo.th += (incl - corpo.th) * Math.min(1, dt * 9); corpo.est += ((m.vy < 0 ? -9 : 2) - corpo.est) * Math.min(1, dt * 8); corpo.carga = 0; corpo.vth = 0; corpo.vest = 0;
       if (!salvo.sabeAgarrar) dica('Toque ao passar pela pedra');
       if (m.y > camY + H + 30 || m.y > 84) cair();
@@ -194,19 +205,21 @@ const Jogo = (() => {
     if (est === 'preso' && tEst > .5 && !toque && !manual) preparar();
   }
   function subirNevoa(dt) {
-    const mao = -m.y / CFG.pxPorMetro, k = grampo(mao / 1000, 0, 1), P = CFG.pxPorMetro;
-    if (nevoa === null) { if (est === 'preso' && presa.m >= CFG.nevoaInicio) { nevoa = m.y + CFG.nevoaDistIni * P; Som.efeito('nevoa'); if (!salvo.viuNevoa) { salvo.viuNevoa = true; avisar('A névoa está subindo', 3); } } return; }
+    const mao = -m.y / CFG.pxPorMetro, k = grampo(mao / 1000, 0, 1), P = CFG.pxPorMetro, E = comLenco('estacao'), maq = FASE === 6 && mao >= CFG.maquinaInicio;
+    if (nevoa === null) { if (est === 'preso' && presa.m >= CFG.nevoaInicio + (E ? CFG.lencoEstacao[0] : 0)) { nevoa = m.y + CFG.nevoaDistIni * P; Som.efeito('nevoa'); if (!salvo.viuNevoa) { salvo.viuNevoa = true; avisar('A névoa está subindo', 3); } } return; }
     const rep = est === 'preso' && presa.rota && presa.m === CFG.descanso; if (rep && !descansando) avisar('Descanso: a névoa espera', 2.6); descansando = rep; if (rep) return;
-    nevoa -= lerp(CFG.nevoaVelMin, CFG.nevoaVelMax, k) * P * dt; nevoa = Math.min(nevoa, m.y + lerp(CFG.nevoaDistIni, CFG.nevoaDistFim, k) * P);
+    nevoa -= lerp(CFG.nevoaVelMin, CFG.nevoaVelMax, k) * (E ? CFG.lencoEstacao[1] : 1) * P * dt; const longe = maq ? CFG.maquinaDist : lerp(CFG.nevoaDistIni, CFG.nevoaDistFim, k); if (nevoa > m.y + longe * P) nevoa = maq ? Math.max(m.y + longe * P, nevoa - 60 * dt) : m.y + longe * P;
+    if (maq && !maquina) { Som.efeito('maquina'); lembrar('maquina'); } if (maq) maquina = Math.min(1, maquina + dt / 1.2);
     if (nevoa < m.y + 26 && (est === 'preso' || est === 'ar')) { motivo = 'nevoa'; Som.efeito('nevoa'); cair(); }
   }
+  let maquina = 0; // 0 a 1: quanto a máquina do Encarregado já apareceu
   const NEVOA = [['#8f7fae', '#e6dcf2'], ['#a99a78', '#f7ecd2'], ['#a5704e', '#f4d3a6'], ['#4e7a78', '#cfe6da'], ['#6f7f90', '#dfe6ea'], ['#8a3a30', '#f0a070'], ['#5a4a9a', '#cfc6f6']];
   let nvS = null; function desenharNevoa() {
     if (nevoa === null || nevoa > camY + H + 60) return; const y = nevoa - camY, t = salvo.calmo ? agora * .3 : agora;
     if (!nvS) { const [k, x] = tela(300, 130, S); nuvem(x, 150, 90, 1.75, ...NEVOA[FASE], 31); nvS = k; }
-    const nv = mistura(...NEVOA[FASE], .55), g = c.createLinearGradient(0, y - 46, 0, y + 70); g.addColorStop(0, alfa(nv, 0)); g.addColorStop(1, alfa(nv, .96)); c.fillStyle = g; c.fillRect(0, y - 46, W, Math.max(0, H - y + 46));
+    const nv = mistura(...NEVOA[FASE], .55), g = c.createLinearGradient(0, y - 46, 0, y + 70); g.addColorStop(0, alfa(nv, 0)); g.addColorStop(1, alfa(nv, .96)); if (maquina) { Perigos.maquina(c, y, H, W, maquina); c.save(); c.translate(0, 210 * maquina); } c.fillStyle = g; c.fillRect(0, y - 46, W, Math.max(0, H - y + 46));
     for (let f = 0; f < 2; f++) for (let k = 0; k < 4; k++) c.drawImage(nvS, (k * 170 + t * (f ? 15 : -11) + 6800 + f * 80) % 680 - 290, y - 34 + f * 34 + Math.sin(t * .9 + k + f) * 6, 300, 130);
-    c.fillStyle = nv; c.fillRect(0, y + 116, W, Math.max(0, H - y - 116));
+    c.fillStyle = nv; c.fillRect(0, y + 116, W, Math.max(0, H - y - 116)); if (maquina) c.restore();
   }
   // No fim de cada fase, um acampamento; aos 7.000 m, a trava: a pedra desce e a plataforma sobe
   let pedraFim = null, plat = 0; const TF = 8.2;
@@ -227,7 +240,7 @@ const Jogo = (() => {
   let cen = new Map(), ped = new Map(), spr = new Map(), chao = null;
   const HB = () => H + 170;
   const pega = (mapa, k, faz, max) => { let v = mapa.get(k); if (v === undefined) { v = faz(); mapa.set(k, v); if (mapa.size > max) mapa.delete(mapa.keys().next().value); } else { mapa.delete(k); mapa.set(k, v); } return v; };
-  const pCen = i => pega(cen, i, () => cenario(i, HB(), Math.min(S, 2)), 3), pPed = n => pega(ped, n, () => pedacoParede(n, S), Math.ceil(H / ALT_PEDACO) + 4), pSpr = h => pega(spr, h.id, () => agarra(h, S), 34);
+  const pCen = i => pega(cen, i, () => cenario(i, HB(), Math.min(S, 2)), 3), pPed = n => pega(ped, n, () => pedacoParede(n, S), Math.ceil(H / ALT_PEDACO) + 4), pSpr = h => { const ruim = h.arte === 'trilho' && h === presa && trincas; return pega(spr, ruim ? h.id + '+' : h.id, () => agarra(h, S, ruim), 34); };
   function preparar() { // adianta um desenho por quadro enquanto o macaco descansa
     const n = Math.floor(camY / ALT_PEDACO) - 1; if (!ped.has(n)) return pPed(n);
     for (const h of AGARRAS) if (h.y < camY && h.y > camY - 260 && !spr.has(h.id)) return pSpr(h);
@@ -275,16 +288,18 @@ const Jogo = (() => {
   let livreTopo = 0, livreBase = 0;
   function medirFogueira() { const i = $('#inicio'), p = palco.getBoundingClientRect(), u = W / p.width; if (i.hidden || !u) return; const d = $('#diario'), r = (d.offsetHeight ? d.firstChild || d : $('h1')).getBoundingClientRect(); livreTopo = (r.bottom - p.top) * u; livreBase = ($('#quem').getBoundingClientRect().top - p.top) * u; }
   function desenharFogueira() {
-    const t = agora, k = Math.max(W / 361, H / 652), iw = 361 * k, ih = 652 * k, X = grampo(W / 2 - 176 * k, W - iw, 0), Y = Math.min((H - ih) * .9 - grampo((840 - H) * .5, 0, 64), (livreBase || H - 240) + 2 - 517 * k); c.fillStyle = '#2c1a16'; c.fillRect(0, 0, W, H);
-    if (pronta(foto)) { c.drawImage(foto, X, Y, iw, ih); const b = Y + ih; if (b < H) { c.save(); c.translate(0, 2 * b); c.scale(1, -1); c.drawImage(foto, X, Y, iw, ih); c.restore(); } }
-    const fx = X + 277 * k, fy = Y + 473 * k, p = .5 + .25 * Math.sin(t * 9) + .15 * Math.sin(t * 23) + .1 * Math.sin(t * 5.1); // luz viva sobre a pintura
-    c.save(); c.globalCompositeOperation = 'lighter'; let g = c.createRadialGradient(fx, fy, 4, fx, fy, 150 * k); g.addColorStop(0, `rgba(255,150,50,${.16 + p * .2})`); g.addColorStop(.35, `rgba(255,110,40,${.05 + p * .08})`); g.addColorStop(1, 'rgba(255,90,30,0)'); c.fillStyle = g; c.fillRect(0, fy - 150 * k, W, 300 * k);
-    for (let i = 0; i < 7; i++) { const q = (t * (.9 + i * .07) + i / 7) % 1, x = fx + Math.sin(i * 2.4 + t * 3) * 9 * (1 - q) * k, y = fy + (9 - q * 50) * k, r = (10 * (1 - q) + 1.5) * k; g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,${200 - q * 110 | 0},70,${.5 * (1 - q)})`); g.addColorStop(1, 'rgba(255,80,10,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    // k é a medida dos macacos; e, a do cenário (1024 x 1536): o chão fica logo acima da tabuleta e a imagem cobre a tela toda
+    const t = agora, k = Math.max(W / 361, H / 652), pe = (livreBase || H - 240) + 2, e = Math.max(W / 1024, H / 1536, pe / 990, (H - pe) / 546), iw = 1024 * e, ih = 1536 * e, X = grampo(W * .8 - 732 * e, W - iw, 0), Y = pe - 990 * e; c.fillStyle = '#2c1a16'; c.fillRect(0, 0, W, H);
+    if (pronta(foto)) c.drawImage(foto, X, Y, iw, ih);
+    const fx = X + 732 * e, fy = Y + 905 * e, p = .5 + .25 * Math.sin(t * 9) + .15 * Math.sin(t * 23) + .1 * Math.sin(t * 5.1), q = t * (salvo.calmo ? 4 : 8), n = q | 0; // chama pintada em 6 quadros, um fundindo no outro
+    let g; const luz = (r, a) => { c.save(); c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(fx, fy, 4, fx, fy, r); g.addColorStop(0, `rgba(255,150,50,${a})`); g.addColorStop(.35, `rgba(255,110,40,${a * .35})`); g.addColorStop(1, 'rgba(255,90,30,0)'); c.fillStyle = g; c.fillRect(fx - r, fy - r, 2 * r, 2 * r); c.restore(); }; luz(200 * k, .2 + p * .2);
+    { const E = 400 / 512 * e, y = Y + 936 * e - 216 * E, m = grampo((q - n) * 2 - 1, 0, 1); desenhaPeca(c, 'chama' + n % 6, fx, y, E); if (m) { c.globalAlpha = m; desenhaPeca(c, 'chama' + (n + 1) % 6, fx, y, E); c.globalAlpha = 1; } } luz(70 * k, .06 + p * .08);
+    c.save(); c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < (salvo.calmo ? 4 : 13); i++) { const [u, v, w] = flocos[i], q = (t * (.13 + w * .12) + v) % 1, x = fx + (u - .5) * 26 * k + Math.sin(t * 1.4 + i * 2) * 16 * q * k - q * 34 * k, y = fy - q * 210 * k; elipse(c, x, y, 1.2 + w * 1.3, 1.2 + w * 1.3); c.fillStyle = `rgba(255,${170 + w * 60 | 0},90,${(1 - q) * .95})`; c.fill(); }
     c.restore();
-    macacosNaFogueira(X, Y, k);
+    macacosNaFogueira(Math.min(fx - 292 * k, W * .37 - 124 * k), pe - 517 * k, k);
     // neblina passando no vale
-    if (!salvo.calmo) for (let i = 0; i < 3; i++) { const x = (t * (5 + i * 2) + i * 210) % 640 - 200, y = Y + (268 + i * 32) * k; g = c.createRadialGradient(x, y / .25, 0, x, y / .25, 130); g.addColorStop(0, 'rgba(255,225,235,.2)'); g.addColorStop(1, 'rgba(255,225,235,0)'); c.save(); c.scale(1, .25); c.fillStyle = g; c.fillRect(x - 130, y / .25 - 130, 260, 260); c.restore(); }
+    if (!salvo.calmo) for (let i = 0; i < 3; i++) { const x = (t * (5 + i * 2) + i * 210) % 640 - 200, y = Y + (560 + i * 60) * e; g = c.createRadialGradient(x, y / .25, 0, x, y / .25, 130); g.addColorStop(0, 'rgba(255,225,235,.2)'); g.addColorStop(1, 'rgba(255,225,235,0)'); c.save(); c.scale(1, .25); c.fillStyle = g; c.fillRect(x - 130, y / .25 - 130, 260, 260); c.restore(); }
     g = c.createLinearGradient(0, H - 230, 0, H); g.addColorStop(0, 'rgba(33,20,43,0)'); g.addColorStop(1, 'rgba(33,20,43,.7)'); c.fillStyle = g; c.fillRect(0, H - 230, W, 230);
   }
   function macacosNaFogueira(X, Y, k) { // de pé ao lado do fogo, virado para ele
@@ -308,20 +323,23 @@ const Jogo = (() => {
     if (camY < TOPO + 60) desenharCume();
     // Realce só quando a mão alcança
     const perto = est === 'ar' ? aoAlcance() : null;
-    for (const h of AGARRAS) { if (h.y < camY - 90 || h.y > camY + H + 70 || h.quebrada) continue; const s = pSpr(h), tr = h === presa && h.tipo === 'amarela' ? Math.sin(agora * 70) * 3 * (gasto / CFG.tempoAmarela) ** 2 : 0, x = h.x - s.L / 2 + tr, y = h.y - SP.topo; if (h === perto) for (let k = 0; k < 8; k++) c.drawImage(s.br, x + Math.cos(k * TAU / 8) * 3.6, y + Math.sin(k * TAU / 8) * 3.6, s.L, SP.alt); c.drawImage(s.cv, x, y, s.L, SP.alt); 
-      if (h === presa && trincas && h.tipo === 'amarela') { const r = semente(h.id); c.strokeStyle = '#3b1608'; c.lineWidth = 2.6; c.beginPath(); for (let k = 0; k < trincas * 3; k++) { let a = h.x + tr + (r() - .5) * h.w * .8, b = h.y - 5; c.moveTo(a, b); for (let q = 0; q < 3; q++) c.lineTo(a += (r() - .5) * 13, b += 9); } c.stroke(); } }
+    Perigos.atras(c, camY, camY + H);
+    for (const h of AGARRAS) { if (h.y < camY - 90 || h.y > camY + H + 70 || h.quebrada) continue; const s = pSpr(h), tr = h === presa && h.tipo === 'amarela' ? Math.sin(agora * 70) * 3 * (gasto / tempoAmarela) ** 2 : 0, x = h.x - s.L / 2 + tr, y = h.y - SP.topo - s.sobe, A = SP.alt + s.sobe; if (h === perto) for (let k = 0; k < 8; k++) c.drawImage(s.br, x + Math.cos(k * TAU / 8) * 3.6, y + Math.sin(k * TAU / 8) * 3.6, s.L, A); c.drawImage(s.cv, x, y, s.L, A); 
+      Perigos.sobre(c, h);
+      if (h === presa && trincas && h.tipo === 'amarela' && !h.arte) { const r = semente(h.id); c.strokeStyle = '#3b1608'; c.lineWidth = 2.6; c.beginPath(); for (let k = 0; k < trincas * 3; k++) { let a = h.x + tr + (r() - .5) * h.w * .8, b = h.y - 5; c.moveTo(a, b); for (let q = 0; q < 3; q++) c.lineTo(a += (r() - .5) * 13, b += 9); } c.stroke(); } }
     if (camY + H > CHAO - 60) { if (!chao || chao.falta) chao = fazerChao(); c.drawImage(chao, 0, CHAO - 60, W, 420); }
     if (est === 'preso' && toque && carga > CFG.cargaInicio) arco_();
     if (est === 'cume') FASE === 6 ? macacoFinal() : macacoCume(); else if (est !== 'resgate' || veu < .9) desenharMacaco(perto);
+    if (est !== 'cume') { Perigos.mao(c); Perigos.frente(c, camY, camY + H); }
     for (const p of parts) { const a = 1 - p.t / p.vida; c.save(); c.translate(p.x, p.y); c.globalAlpha = Math.min(1, a * 2); if (p.tipo === 2) { c.globalAlpha = a * .5; elipse(c, 0, 0, p.r * (2 - a), p.r * (2 - a)); pinta(c, p.cor); } else { c.rotate(p.a + p.t * 6); if (p.tipo === 1) { elipse(c, 0, 0, p.r * 1.3, p.r * .6); pinta(c, p.cor, 1.2); } else { poli(c, [[-p.r, 0], [0, -p.r], [p.r, .3 * p.r], [0, p.r]]); pinta(c, p.cor, 1.6); } } c.restore(); }
     c.restore();
-    desenharNevoa();
+    desenharNevoa(); if (est === 'preso' || est === 'ar') Perigos.ar(c, W, H);
     if (FASE === 0 && (i === 8 || (i === 7 && mix))) nuvensFrente(i === 8 ? 1 - mix : mix);
     if (est === 'queda' && !salvo.calmo) { c.strokeStyle = 'rgba(255,248,230,.5)'; c.lineWidth = 2; c.beginPath(); for (let k = 0; k < 18; k++) { const [u, v] = flocos[k], y = H - ((v + tEst * 2.4) % 1) * (H + 120); c.moveTo(u * W, y); c.lineTo(u * W, y + 40 + 60 * tEst); } c.stroke(); }
   }
   function arco_() { // corda com mosquetão: segue exatamente a mesma física do salto
     const i = impulso(carga, arraste), o = { x: m.x, y: m.y, vx: i.vx, vy: i.vy }, P = [[o.x, o.y]], total = (.75 + .4 * i.p) / PASSO;
-    for (let k = 1; k < total && o.vy < Math.abs(o.vx) * 1.1 + 4; k++) { passoFisica(o); if ((o.x < 34 && o.vx <= 0 && i.vx < 0) || (o.x > W - 34 && i.vx > 0)) break; const u = P[P.length - 1]; if (Math.hypot(o.x - u[0], o.y - u[1]) > 3) P.push([o.x, o.y]); }
+    for (let k = 1; k < total && o.vy < Math.abs(o.vx) * 1.1 + 4; k++) { o.vx += Perigos.vento(mundo + k * PASSO) * PASSO; passoFisica(o); if ((o.x < 34 && o.vx <= 0 && i.vx < 0) || (o.x > W - 34 && i.vx > 0)) break; const u = P[P.length - 1]; if (Math.hypot(o.x - u[0], o.y - u[1]) > 3) P.push([o.x, o.y]); }
     if (P.length < 4) return; const n = P.length - 1, a = Math.atan2(P[n][1] - P[n - 3][1], P[n][0] - P[n - 3][0]), traco = (cor, l) => { c.strokeStyle = cor; c.lineWidth = l; c.stroke(); };
     c.save(); c.lineCap = c.lineJoin = 'round'; c.beginPath(); P.forEach((q, k) => k ? c.lineTo(...q) : c.moveTo(...q)); traco('#2a1626', 8.4); traco('#c98a2c', 5.4);
     c.beginPath(); let d = 0; for (let k = 1; k <= n; k++) { const [x, y] = P[k], ux = x - P[k - 1][0], uy = y - P[k - 1][1], l = Math.hypot(ux, uy); d += l; if (d < 5.5) continue; d = 0; const tx = ux / l, ty = uy / l; c.moveTo(x - tx * 2 - ty * 2.3, y - ty * 2 + tx * 2.3); c.lineTo(x + tx * 2 + ty * 2.3, y + ty * 2 - tx * 2.3); } c.lineCap = 'butt'; traco('#7c4a14', 1.7); c.translate(-.9, -.9); c.beginPath(); P.forEach((q, k) => k ? c.lineTo(...q) : c.moveTo(...q)); traco('rgba(255,226,140,.5)', 1.3); c.translate(.9, .9);
@@ -340,7 +358,7 @@ const Jogo = (() => {
   }
   function poseNova(p) { // poses pintadas para momentos especiais; -1 = segue nos quadros comuns
     if (!temPose(quem())) return -1;
-    if (est === 'preso' && p < .06 && !(corpo.pegou && tEst < .49)) { if (presa.tipo === 'amarela' && trincas > 1) return TRIZ; if (!toque && tEst > 6 && (tEst - 6) % 9 < 2.8) return CANSADO; }
+    if (est === 'preso' && p < .06 && !(corpo.pegou && tEst < .49)) { if (presa.tipo === 'amarela' && trincas > 1) return TRIZ; if (presa.ob === 'molhada' && !comLenco('chuva') && tEst > CFG.tempoMolhada * .6) return TRIZ; if (presa.ob === 'seca' && !comLenco('cachoeira') && tEst > CFG.tempoSeca * .6) return CANSADO; if (!toque && Math.abs(Perigos.vento(mundo)) > 60) return VENTO; if (!toque && tEst > 6 && (tEst - 6) % 9 < 2.8) return CANSADO; }
     if (est === 'ar') { if (corpo.largou && tEst < .38) return ESCORREGA; if (corpo.mortal && tEst > .17 && m.vy < -130) return MORTAL; }
     if (est === 'queda' && corpo.golpe && tEst < .6) return ATINGIDO;
     return -1;
@@ -354,7 +372,7 @@ const Jogo = (() => {
     if (est === 'queda') { const [px, py] = peitoDe(id, q); c.translate(px * f, py); c.rotate(corpo.th + corpo.gira * 1.5); c.translate(-px * f, -py); } else c.rotate(corpo.th * (est === 'ar' ? 1 : .8));
     const nova = poseNova(corpo.carga), E = ESC_M * 1.08; if (nova !== corpo.nova) { if (est === 'preso') corpo.vest += 70; corpo.nova = nova; } // um solavanco disfarça a troca
     c.translate(tr, 0); c.scale(1 - e * .004, 1 + e * .006);
-    if (nova < 0) figura(q, f); else { c.scale(f, 1); if (nova === MORTAL || nova === ATINGIDO) c.translate(...peitoDe(id, q)); if (nova === MORTAL) c.rotate(TAU * grampo((tEst - .17) / ((corpo.mortal - 130) / CFG.gravidade - .17), 0, 1)); pose(c, id, nova, E, corLenco()); }
+    if (nova < 0) figura(q, f); else { c.scale(nova === VENTO ? -Math.sign(Perigos.vento(mundo)) || 1 : f, 1); if (nova === MORTAL || nova === ATINGIDO) c.translate(...peitoDe(id, q)); if (nova === MORTAL) c.rotate(TAU * grampo((tEst - .17) / ((corpo.mortal - 130) / CFG.gravidade - .17), 0, 1)); pose(c, id, nova, E, corLenco()); }
     c.restore();
   }
   function desenharCume() { // platô pintado, com a bandeira e a pedra
@@ -400,19 +418,19 @@ const Jogo = (() => {
   function ficha(q, novo) { painel(novo ? 'Chegou mais um!' : 'Garagismo', `<article class="ficha"><small>Garagismo <i>/</i> ${String(MACACOS.indexOf(q) + 1).padStart(2, '0')} <i>/</i> ${q.lema}</small><h3>${q.nome}</h3><b>${q.todos ? 'Lendário • ' : ''}${q.pede}</b>${q.texto.map(t => `<p>${t}</p>`).join('')}<canvas id="retrato" width="720" height="700" role="img" aria-label="${q.nome}"></canvas>${novo ? `<button class="grande" data-f="usar" data-v="${q.id}">Subir com ${q.nome}</button>` : ''}</article>`); retrato = [$('#retrato').getContext('2d'), q.id, 600]; if (novo) Som.efeito('medalha'); }
   function fases() {
     const estrela = n => MEDALHAS.map((m, i) => `<img src="assets/ui/${i < n ? 'porca' : 'apagada'}.webp" alt="" title="${m.nome}">`).join('');
-    painel('Fases', FASES.map((f, i) => { const s = salvo.fases[i], aberta = !i || salvo.fases[i - 1].feita; return `<div class="linha ${!completa() && salvo.fase === i ? 'sel' : ''} ${aberta ? '' : 'fechada'}"><button data-f="fase" data-v="${i}" ${aberta ? '' : 'disabled'}><img class="mundo" src="assets/ui/f${i + 1}.webp" alt=""><b>${i + 1}. ${f.nome}</b><span>${milhar(i * 1000)} a ${milhar(i * 1000 + 1000)} m • modo ${f.modo.toLowerCase()}</span><span class="tempo">${s.t ? `${relogio(s.t)}${s.fr ? FRUTINHA : ''}` : aberta ? 'Sem tempo ainda' : 'Termine a fase anterior'}</span><span class="meds" aria-label="${s.med} de 3 medalhas">${aberta ? estrela(s.med) : '<img class="cadeado" src="assets/ui/cadeado.webp" alt="Trancada">'}</span></button>${s.t ? `<button class="mini" data-f="desafiar" data-v="${i}">Desafiar</button>` : ''}</div>`; }).join('')
-      + `<div class="linha ${completa() ? 'sel' : ''}"><button data-f="fase" data-v="7"><b>Subida completa</b><span>As sete fases seguidas, 0 a 7.000 m. Caiu, volta ao começo da fase e o relógio continua.</span><span class="tempo">${salvo.completa ? `Melhor: ${relogio(salvo.completa.t)}${salvo.completa.fr ? FRUTINHA : ''}` : ''}${salvo.corrida ? `${salvo.completa ? '<br>' : ''}Em andamento: fase ${salvo.corrida.f + 1}, ${relogio(salvo.corrida.t)}` : ''}</span></button>${salvo.completa ? '<button class="mini" data-f="desafiar" data-v="7">Desafiar</button>' : ''}</div>${salvo.corrida ? '<button class="solto" data-f="zerar">Recomeçar a subida completa do zero</button>' : ''}<h3>Medalhas de tempo</h3>${FASES.map((f, i) => `<p class="fina">${i + 1}. ${CFG.medalhas[i].map((t, k) => `${MEDALHAS[k].nome} ${relogio(t).slice(0, -2)}`).join(' • ')}</p>`).join('')}`);
+    painel('Fases', FASES.map((f, i) => { const s = salvo.fases[i], aberta = !i || salvo.fases[i - 1].feita; return `<div class="linha ${!completa() && salvo.fase === i ? 'sel' : ''} ${aberta ? '' : 'fechada'}"><button data-f="fase" data-v="${i}" ${aberta ? '' : 'disabled'}><img class="mundo" src="assets/ui/f${i + 1}.webp" alt=""><b>${i + 1}. ${f.nome}</b><span>${milhar(i * 1000)} a ${milhar(i * 1000 + 1000)} m • modo ${f.modo.toLowerCase()}</span><span class="tempo">${s.t ? `${relogio(s.t)}${s.fr ? FRUTINHA : ''}${selo(s.l)}` : aberta ? 'Sem tempo ainda' : 'Termine a fase anterior'}</span><span class="meds" aria-label="${s.med} de 3 medalhas">${aberta ? estrela(s.med) : '<img class="cadeado" src="assets/ui/cadeado.webp" alt="Trancada">'}</span></button>${s.t ? `<button class="mini" data-f="desafiar" data-v="${i}">Desafiar</button>` : ''}</div>`; }).join('')
+      + `<div class="linha ${completa() ? 'sel' : ''}"><button data-f="fase" data-v="7"><b>Subida completa</b><span>As sete fases seguidas, 0 a 7.000 m. Caiu, volta ao começo da fase e o relógio continua.</span><span class="tempo">${salvo.completa ? `Melhor: ${relogio(salvo.completa.t)}${salvo.completa.fr ? FRUTINHA : ''}${selo(salvo.completa.l)}` : ''}${salvo.corrida ? `${salvo.completa ? '<br>' : ''}Em andamento: fase ${salvo.corrida.f + 1}, ${relogio(salvo.corrida.t)}` : ''}</span></button>${salvo.completa ? '<button class="mini" data-f="desafiar" data-v="7">Desafiar</button>' : ''}</div>${salvo.corrida ? '<button class="solto" data-f="zerar">Recomeçar a subida completa do zero</button>' : ''}<h3>Medalhas de tempo</h3>${FASES.map((f, i) => `<p class="fina">${i + 1}. ${CFG.medalhas[i].map((t, k) => `${MEDALHAS[k].nome} ${relogio(t).slice(0, -2)}`).join(' • ')}</p>`).join('')}`);
   }
   function oficina(rolar = 0) {
     painel('Oficina', `<div class="vitrine"><canvas id="previa" width="520" height="500" aria-label="Seu macaco com o lenço"></canvas><p><span class="moeda">${ARRUELA}${milhar(salvo.prest)}</span>Cada 100 m rende 10. Fase nova e medalhas rendem mais.</p></div>
       <div class="peca"><span class="desenho">${FRUTINHA}</span><div><b>${FRUTA.nome}</b><p>${FRUTA.texto} O tempo sai marcado com a fruta.</p></div><button data-f="fruta" ${salvo.fruta || salvo.prest < FRUTA.preco ? 'disabled' : ''}>${salvo.fruta ? 'Na bolsa' : ARRUELA + FRUTA.preco}</button></div>`
-      + LENCOS.map(r => { const tem = salvo.lencos.includes(r.id), usa = salvo.lenco === r.id; return `<div class="peca ${r.tipo === 'Lendário' ? 'lenda' : r.tipo === 'Raro' ? 'rara' : ''}"><canvas class="desenho" width="144" height="144" data-r="${r.id}"></canvas><div><b>${r.nome}</b><small>${r.tipo}</small><p>${r.texto}</p></div><button data-f="${tem ? 'vestir' : 'comprar'}" data-v="${r.id}" aria-pressed="${usa}" ${usa || !tem && salvo.prest < r.preco ? 'disabled' : ''}>${tem ? usa ? 'Usando' : 'Usar' : ARRUELA + r.preco}</button></div>`; }).join(''));
+      + LENCOS.map(r => { const tem = salvo.lencos.includes(r.id), usa = salvo.lenco === r.id; return `<div class="peca ${r.tipo === 'Lendário' ? 'lenda' : r.tipo === 'Raro' ? 'rara' : ''}"><canvas class="desenho" width="144" height="144" data-r="${r.id}"></canvas><div><b>${r.nome}</b><small>${r.tipo}</small><p>${r.texto}</p>${r.faz ? `<p class="faz"><img src="assets/ui/l-${r.id}.webp" alt="">${r.faz}</p>` : ''}</div><button data-f="${tem ? 'vestir' : 'comprar'}" data-v="${r.id}" aria-pressed="${usa}" ${usa || !tem && salvo.prest < r.preco ? 'disabled' : ''}>${tem ? usa ? 'Usando' : 'Usar' : ARRUELA + r.preco}</button></div>`; }).join(''));
     for (const k of document.querySelectorAll('[data-r]')) { const r = LENCOS.find(r => r.id === k.dataset.r), x = k.getContext('2d'), im = imagem('lenco.webp'), pinte = () => { const [a, z] = tela(144, 144, 1); z.drawImage(im, 4, 14, 136, 136 * im.naturalHeight / im.naturalWidth); if (r.cor) { const [b, w] = tela(144, 144, 1), [,, l] = [0, 0, (rgb(r.cor)[0] * .3 + rgb(r.cor)[1] * .59 + rgb(r.cor)[2] * .11) / 255]; w.drawImage(a, 0, 0); w.globalCompositeOperation = 'color'; w.fillStyle = r.cor; w.fillRect(0, 0, 144, 144); w.globalCompositeOperation = l > .36 ? 'overlay' : 'multiply'; w.globalAlpha = Math.min(.9, Math.abs(l - .36) * 1.9); w.fillRect(0, 0, 144, 144); w.globalAlpha = 1; w.globalCompositeOperation = 'destination-in'; w.drawImage(a, 0, 0); x.drawImage(b, 0, 0); } else x.drawImage(a, 0, 0); }; pronta(im) ? pinte() : im.addEventListener('load', pinte); }
     retrato = [$('#previa').getContext('2d'), quem(), 430]; $('#pcorpo').scrollTop = rolar;
   }
   function desenharRetrato() { const [x, id, alt] = retrato, w = x.canvas.width, h = x.canvas.height; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.translate(w * (.5 + (APOIO[id][1] - .5) * (VIRADO[id] ? -1 : 1) * alt / 480 * CELG / w), h * .94); sombraPe(x, w * .34, .3); x.scale(VIRADO[id] ? -1 : 1, 1); if (alt < 500 && temPose(id)) { x.translate(24, 0); x.scale(1, 1 + Math.sin(agora * 1.7) * .011); pose(x, id, OLHA, 1.12, corLenco()); } else macacoPerto(x, id, agora, alt, corLenco()); }
   function ajustes() {
-    painel('Ajustes', `<div class="ops">${OPS}</div><h3>Como jogar</h3><p><b>Pular:</b> segure, puxe o dedo para trás e solte. Puxou para a esquerda, ele salta para a direita. Quanto mais tempo segurando, mais longe.</p><p><b>Agarrar:</b> no ar, toque quando o macaco passar pela pedra.</p><p><b>Verde</b> segura sempre. <b>Amarela</b> quebra em pouco tempo e depois nasce de novo. <b>Vermelha</b> tem espinho.</p><p><b>Névoa:</b> começa a subir aos 100 m de cada fase e espera na pedra dos 500 m.</p>
+    painel('Ajustes', `<div class="ops">${OPS}</div><h3>Como jogar</h3><p><b>Pular:</b> segure, puxe o dedo para trás e solte. Puxou para a esquerda, ele salta para a direita. Quanto mais tempo segurando, mais longe.</p><p><b>Agarrar:</b> no ar, toque quando o macaco passar pela pedra.</p><p><b>Verde</b> segura sempre. <b>Amarela</b> quebra em pouco tempo e depois nasce de novo. <b>Vermelha</b> tem espinho.</p><p><b>Obstáculos:</b> da fase 2 em diante, algumas pedras têm surpresa. Se a mão soltar, toque logo para segurar de novo. Na fase 5, o vento empurra o salto e a corda da mira já mostra o desvio.</p><p><b>Névoa:</b> começa a subir aos 100 m de cada fase e espera na pedra dos 500 m.</p>
       <h3>Guardar o progresso</h3><p>Tudo fica só neste aparelho. Copie o código para guardar ou levar para outro.</p><textarea id="codigo" rows="3" aria-label="Código do progresso" spellcheck="false" autocapitalize="off"></textarea><div class="dupla"><button data-f="copiar">Copiar meu código</button><button data-f="colar">Usar este código</button></div><p id="caviso" role="status"></p>`); ops();
   }
   const URL_JOGO = 'https://eukadubrown-bot.github.io/climbing-monkeys/';
@@ -462,7 +480,10 @@ const Jogo = (() => {
   document.fonts?.ready.then(medirFogueira); $('#placa').addEventListener('load', medirFogueira);
   let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(medir, 120); });
   { const d = /^([0-7])\.(\d{3,7})\.([a-z]+)$/.exec(new URLSearchParams(location.search).get('desafio') || ''); if (d) { salvo.desafio = { f: +d[1], t: d[2] / 10, q: MACACOS.some(m => m.id === d[3]) ? d[3] : 'garagista' }; if (d[1] === '7') salvo.modo = 'completa'; else if (d[1] === '0' || salvo.fases[d[1] - 1].feita) { salvo.modo = 'fase'; salvo.fase = +d[1]; } salvar(); try { history.replaceState(null, '', location.pathname); } catch (e) {} } }
-  if (salvo.fase || completa()) trocarFase(completa() ? salvo.corrida?.f || 0 : salvo.fase);
+  Perigos.ligar({ get m() { return m; }, get est() { return est; }, get presa() { return presa; }, get tEst() { return tEst; }, get mundo() { return mundo; }, get agora() { return agora; }, get camY() { return camY; }, get H() { return H; }, get calmo() { return salvo.calmo; },
+    lenco: comLenco, dica: lembrar, derrubar, efeito: n => Som.efeito(n), empurra(v) { corpo.vth += v; }, faisca(x, y) { for (let i = 0; i < n_(8); i++) solta(x, y - 4, rr(-120, 120), rr(-170, -30), 520, .5, rr(1.5, 3), '#ffb03a'); }, penas(x, y) { folhas(x, y, 9, '#a8683a'); },
+    esbarrao(d) { if (d) { m.vx = m.vx * .55 + d * 30; susto = 1; } else { corpo.vth += 1.2; susto = 1; } } });
+  Perigos.preparar(); if (salvo.fase || completa()) trocarFase(completa() ? salvo.corrida?.f || 0 : salvo.fase);
   if (POSES[quem()]) { atlasDe(quem(), 2); mascara(quem(), 2); }
   medir(); ops(); fogueira(); $('#inicio').classList.remove('on'); ir('abertura'); giro = vendo; veu = 1; setTimeout(() => est === 'abertura' && $('#legenda').classList.add('on'), 3000); requestAnimationFrame(laco);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -470,6 +491,6 @@ const Jogo = (() => {
     relampago() { raio = 1; raioX = 20 + Math.random() * 90; raioS = Math.random() * 1e6; },
     // Só para os testes automáticos
     _: { manual(v) { manual = v; }, passo(dt) { atualizar(dt); }, desenhar, baixar, mover, soltar, comecar, trocarFase, fogueira, cair, vencer, ficha: i => ficha(MACACOS[i]), oficina, livreEm: livre, codigo, usarCodigo, ganhar, limpar, pular() { if (est === 'abertura') fimAbertura(); }, fechar, get e() { return { est, tEst, m, presa, camY, H, carga, toque, salvo, tempoCume, crono, mundo, gasto, base, comFruta, usouFruta, segura, vendo, novos, arraste, get nevoa() { return nevoa; }, set nevoa(v) { nevoa = v; }, set tempoCume(v) { tempoCume = v; }, corpo, parts, tFrase }; },
-      ir(id) { chegar(); presa = AGARRAS[id]; m.x = presa.x; m.y = presa.y; camY = m.y - H * CFG.alturaMao; setorVisto = setorMax = setorDe(presa.m); segura = presa; veu = 0; ir('preso'); } },
+      ir(id) { chegar(); presa = AGARRAS[id]; m.x = presa.x; m.y = presa.y; camY = m.y - H * CFG.alturaMao; setorVisto = setorMax = setorDe(presa.m); presa.ob === 'seca' && (presa.calor = 0); segura = presa; veu = 0; ir('preso'); } },
   };
 })();
