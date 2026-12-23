@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>Climbing Monkeys</title>
-<meta name="claude:search" content="Climbing Monkeys, um jogo de escalada em português para celular, jogado com um polegar. Um macaco de lenço vermelho sobe uma montanha de 1.000 metros em dez setores: segure, mire e solte para saltar, toque para agarrar. Cada queda volta para a fogueira. Visual de guache e trilha calma em modo lídio. Também: climbing game, Sísifo, jogo de plataforma vertical.">
+<meta name="claude:search" content="Climbing Monkeys, um jogo de escalada em português para celular, jogado com um polegar. Um macaco de lenço vermelho sobe uma montanha de 1.000 metros em dez setores: segure, mire e solte para saltar, toque para agarrar, fuja da névoa e bata seu tempo. Cada queda volta para a fogueira. Visual de guache e trilha calma em modo lídio. Também: climbing game, Sísifo, jogo de plataforma vertical.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#7a5f9c">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -22,7 +22,8 @@ canvas{display:block;width:100%;height:100%}
 .nota,#hud,#dica,h1,#cume{pointer-events:none}
 #hud{inset:calc(var(--ts) + 10px) 18px auto;display:flex;justify-content:space-between;font-size:25px;line-height:44px;text-shadow:0 2px 0 var(--tinta),0 0 6px #2c1712cc;font-variant-numeric:tabular-nums}
 .contorno{paint-order:stroke fill;-webkit-text-stroke:7px var(--tinta);stroke-linejoin:round}
-#bpausa{top:calc(var(--ts) + 10px);left:50%;margin-left:-22px;width:44px;height:44px;padding:0;background:none;border:0;opacity:.85;display:grid;place-items:center}
+#hud{padding-left:34px}#hud span{min-width:84px}#crono{text-align:center}#metros{text-align:right}
+#bpausa{top:calc(var(--ts) + 10px);left:4px;width:44px;height:44px;padding:0;background:none;border:0;opacity:.85;display:grid;place-items:center}
 #bpausa svg{width:22px;filter:drop-shadow(0 2px 0 var(--tinta))}
 .nota{left:22px;right:22px;top:calc(var(--ts) + 62px);margin:auto;max-width:380px;background:#fff3d3f2;color:var(--tinta);padding:12px 18px 13px;border:3px solid var(--tinta);border-radius:14px 18px 12px 20px;transform:translateY(-14px) rotate(-.6deg);opacity:0;transition:opacity .45s,transform .45s}
 .nota b{display:block;font:400 21px/1.15 Titan,Baloo,sans-serif;color:#1f5a4b}
@@ -43,13 +44,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .ops button{min-height:44px;padding:4px 11px;border-radius:99px;border:2px solid #fff3d366;background:#2c1712cc;font-size:14px;white-space:nowrap}
 .ops button::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:2px solid var(--creme);vertical-align:-1px}
 .ops button[aria-pressed=true]::before{background:#ffc94a;border-color:#ffc94a}
-#pausa{inset:0;background:#2c1712b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+#pausa{inset:0;background:#2c1712f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
 #pausa h2{margin:0;font:400 38px Titan,Baloo,sans-serif}
 #pausa>button{min-width:220px;min-height:52px;border-radius:99px;border:3px solid var(--tinta);font-size:20px}
 #seguir{background:var(--lenco)}#largar{background:var(--creme);color:var(--tinta)}
 #cume{inset:calc(var(--ts) + 13vh) 20px auto;text-align:center}
 #cume *{opacity:0;transition:opacity 1.4s}#cume .on{opacity:1}
 #cume b{display:block;font:400 38px/1.1 Titan,Baloo,sans-serif}
+#cume #tempo{margin-top:12px;font-size:20px;opacity:1}
 #cume p{margin:10px 0 0;font:400 22px/1.3 Kalam,cursive;color:var(--tinta);display:inline-block;background:#fff3d3e6;border-radius:12px;padding:8px 18px}
 [hidden]{display:none!important}
 @media(max-width:350px){.ops{gap:4px}.ops button{font-size:12.5px;padding:4px 8px}}
@@ -57,11 +59,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 </style></head><body>
 <div id="palco"><canvas id="tela" aria-label="Um macaco escalando uma montanha"></canvas>
-<div id="hud" hidden><span id="setor" class="contorno">01 / 10</span><span id="metros" class="contorno">0 m</span></div>
+<div id="hud" hidden><span id="setor" class="contorno">01 / 10</span><span id="crono" class="contorno">0:00,0</span><span id="metros" class="contorno">0 m</span></div>
 <button id="bpausa" aria-label="Pausar" hidden><svg viewBox="0 0 22 24" fill="#fff3d3" stroke="#2c1712" stroke-width="2"><rect x="2" y="2" width="7" height="20" rx="3"/><rect x="13" y="2" width="7" height="20" rx="3"/></svg></button>
 <div id="frase" class="nota" aria-live="polite"><b></b><p></p></div>
 <div id="dica" aria-live="polite"><span></span></div>
-<div id="cume" hidden><b class="contorno">1.000 m • Cume</b><p>A pedra desceu. Eu posso ficar.</p></div>
+<div id="cume" hidden><b class="contorno">1.000 m • Cume</b><p>A pedra desceu. Eu posso ficar.</p><div id="tempo" class="contorno"></div></div>
 <div id="inicio"><h1 class="contorno">Climbing<br>Monkeys</h1><div id="diario"></div><button id="comecar">Toque para subir</button>
 <div class="ops"><button data-op="musica" aria-pressed="true">Música</button><button data-op="sons" aria-pressed="true">Sons</button><button data-op="calmo" aria-pressed="false">Menos movimento</button></div></div>
 <div id="pausa" hidden><h2>Pausa</h2><button id="seguir">Continuar</button><button id="largar">Voltar à fogueira</button>

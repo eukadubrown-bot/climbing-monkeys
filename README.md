@@ -4,7 +4,8 @@ Jogo de escalada para celular, em português, jogado com um polegar. Um macaco, 
 
 - **Pular:** segure, arraste para mirar e solte.
 - **Agarrar:** no ar, toque quando a mão alcançar a pedra.
-- **Verde** segura sempre. **Amarela** é atalho e quebra 30% das vezes. **Vermelha** derruba.
+- **Verde** segura sempre. **Amarela** racha e quebra em 2,6 s, e depois renasce. Algumas se movem, sempre no mesmo ciclo. **Vermelha** derruba.
+- **Névoa:** acorda aos 100 m, acelera com a altura e espera enquanto você descansa na pedra dos 500 m. O cronômetro começa no primeiro salto.
 - No computador: espaço segura e solta, setas miram, Esc pausa.
 
 ## Rodar
@@ -21,7 +22,7 @@ Depois abra `http://localhost:8123`. No GitHub Pages, publique a pasta raiz da b
 
 | Arquivo | O que tem |
 |---|---|
-| `js/config.js` | Parâmetros de ajuste: salto, alcance da mão, chance da amarela, tempos, volumes |
+| `js/config.js` | Parâmetros de ajuste: salto, alcance da mão, tempo da amarela, névoa, tempos, volumes |
 | `js/parede.js` | As agarras e frases dos dez setores, e a física do salto |
 | `js/arte.js` | Macaco, pedras, parede e cenários, desenhados em código |
 | `js/som.js` | Trilha em fá lídio, ambientes e efeitos, sintetizados na hora |

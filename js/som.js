@@ -118,6 +118,8 @@ const Som = (() => {
     amarela() { abaixar(); nota('sine', 230, 110, .1, .45); estalo(.3, 1700, .045); for (let i = 0; i < 3; i++) estalo(.08, 2600, .02, ac.currentTime + .08 + i * .06, 'bandpass', 4); },
     rompe() { abaixar(); estalo(.7, 1500, .06); estalo(.5, 700, .16, ac.currentTime + .05); for (let i = 0; i < 7; i++) estalo(.16, 900 + Math.random() * 900, .04, ac.currentTime + .12 + i * .07, 'bandpass', 4); },
     espinho() { abaixar(); estalo(.8, 2300, .03); estalo(.55, 1200, .05, ac.currentTime + .045, 'bandpass', 3); nota('triangle', 420, 140, .1, .25); },
+    racha() { estalo(.3, 1900, .035); estalo(.14, 900, .05, ac.currentTime + .04, 'bandpass', 4); },
+    nevoa() { abaixar(); estalo(.3, 260, 1.8, ac.currentTime, 'lowpass', .6); nota('sine', 98, 87, 1.6, .16, ac.currentTime, .4); },
     vazio() { estalo(.12, 1500, .07, ac.currentTime, 'bandpass', 1); },
     salto() { estalo(.13, 700, .22, ac.currentTime, 'bandpass', .7); nota('sine', 150, 260, .12, .08); },
     pedrinha() { for (let i = 0; i < 9; i++) estalo(.16 * .86 ** i, 1500 - i * 60, .03, ac.currentTime + i * i * .012 + i * .16, 'bandpass', 5); },

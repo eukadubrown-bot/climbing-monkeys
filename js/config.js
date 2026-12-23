@@ -17,8 +17,18 @@ const CFG = {
   alcanceX: 14,          // px além de cada ponta da agarra
   novaTentativa: 0.15,   // s entre um toque no vazio e o próximo
   // Pedra amarela
-  chanceRuptura: 0.3,
-  tempoRuptura: 0.3,
+  tempoAmarela: 2.6,     // s que ela aguenta depois de agarrada; sempre quebra
+  tempoVolta: 3,         // s até ela nascer de novo
+  // Pedras menores conforme sobe: 1 no início, este valor no fim da fase
+  larguraFinal: 0.82,
+  larguraMinima: 50,
+  // Névoa que sobe
+  nevoaInicio: 100,      // m em que ela acorda
+  nevoaVelMin: 0.9,      // m/s no começo
+  nevoaVelMax: 2.5,      // m/s perto do cume
+  nevoaDistIni: 32,      // m: distância máxima atrás da mão, no começo
+  nevoaDistFim: 24,      // e no fim
+  descanso: 500,         // m em que a névoa para enquanto o macaco descansa
   // Queda e textos
   tempoQueda: 1.35,      // s até a fogueira (o roteiro pede até 1,5)
   tempoFrase: 4,

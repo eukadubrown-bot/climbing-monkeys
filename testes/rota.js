@@ -24,10 +24,12 @@ function calcula(de, para) {
       const j = janela(x0, de.y, carga, d, para); tot++; if (j >= .2) ok++; max = Math.max(max, j); }
   return { pct: ok / tot * 100, max };
 }
-const verdes = AGARRAS.filter(h => h.tipo === 'verde');
+const verdes = AGARRAS.filter(h => h.rota);
 const linhas = [];
 for (let i = 1; i < verdes.length; i++) {
-  const f = folga(verdes[i - 1], verdes[i]);
+  const A = verdes[i - 1], B = verdes[i], fs = [];
+  for (const p of A.amp ? [-A.amp, 0, A.amp] : [0]) for (const q of B.amp ? [-B.amp, 0, B.amp] : [0]) fs.push(calcula({ ...A, x: A.x0 + p }, { ...B, x: B.x0 + q }));
+  const f = fs.reduce((a, b) => a.pct < b.pct ? a : b); // pior posição das pedras móveis
   linhas.push({ de: verdes[i - 1].m, para: verdes[i].m, ...f });
   if (f.pct < 4) falha(`verde ${verdes[i - 1].m} -> ${verdes[i].m}: folga de só ${f.pct.toFixed(1)}%`);
 }
@@ -37,18 +39,18 @@ for (let s = 0; s < 10; s++) {
 }
 // Áreas de contato nunca se sobrepõem
 for (const a of AGARRAS) for (const b of AGARRAS) if (a.id < b.id
-  && Math.abs(a.y - b.y) < 2 * CFG.alcanceY && Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 2 * CFG.alcanceX) falha(`sobreposição ${a.tipo} ${a.m} x ${b.tipo} ${b.m}`);
+  && Math.abs(a.y - b.y) < 2 * CFG.alcanceY && Math.abs(a.x0 - b.x0) < (a.w + b.w) / 2 + a.amp + b.amp + 2 * CFG.alcanceX) falha(`sobreposição ${a.tipo} ${a.m} x ${b.tipo} ${b.m}`);
 // Cada amarela economiza pelo menos um salto
 const seguras = AGARRAS.filter(h => h.tipo !== 'vermelha');
 const liga = { get: a => seguras.filter(b => b.y < seguras.find(h => h.id === a).y && seguras.find(h => h.id === a).y - b.y < 300 && folga(seguras.find(h => h.id === a), b).pct >= 1.2) };
 const passos = (de, ate, usa) => { let f = [de], n = 0; const v = new Set(); while (f.length && n < 12) { if (f.includes(ate)) return n; n++;
-  f = f.flatMap(a => liga.get(a.id)).filter(b => !v.has(b.id) && (b.tipo === 'verde' || usa) && v.add(b.id)); } return 99; };
-for (const y of seguras.filter(h => h.tipo === 'amarela')) {
+  f = f.flatMap(a => liga.get(a.id)).filter(b => !v.has(b.id) && (b.rota || usa) && v.add(b.id)); } return 99; };
+for (const y of seguras.filter(h => h.tipo === 'amarela' && !h.rota)) {
   let ganho = 0;
   for (const a of verdes.filter(v => v.m < y.m && y.m - v.m < 40)) for (const b of verdes.filter(v => v.m > y.m && v.m - y.m < 40))
     ganho = Math.max(ganho, passos(a, b, false) - passos(a, b, true));
   console.log(`amarela ${y.m} m economiza ${ganho}`);
   if (ganho < 1) falha(`amarela ${y.m} não economiza salto`);
 }
-console.log(`${verdes.length} verdes, última em ${verdes.at(-1).m} m`, erros ? `${erros} erro(s)` : 'TUDO CERTO');
+console.log(`${verdes.length} na rota, ${verdes.filter(h => h.amp).length} móveis, ${verdes.filter(h => h.tipo === 'amarela').length} que racham, última em ${verdes.at(-1).m} m`, erros ? `${erros} erro(s)` : 'TUDO CERTO');
 process.exit(erros ? 1 : 0);
