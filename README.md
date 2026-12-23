@@ -35,4 +35,6 @@ Depois abra `http://localhost:8123`. No GitHub Pages, publique a pasta raiz da b
 
 `node testes/partida.js` joga no navegador, com o servidor local ligado: regras das três pedras, quedas, subida completa só por verdes e vitória. Precisa do Playwright.
 
+`node testes/equilibrio.js` mede até onde chega quem pensa 1,5 a 5 segundos por salto antes de a névoa alcançar.
+
 O recorde e as preferências ficam só no aparelho de quem joga. Fontes: Titan One, Baloo 2 e Kalam (SIL Open Font License).

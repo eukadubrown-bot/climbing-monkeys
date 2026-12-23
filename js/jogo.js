@@ -141,7 +141,7 @@ const Jogo = (() => {
     if (est === 'preso' || est === 'ar') hud();
     const alt = est === 'fogueira' ? 0 : grampo(-(camY + H * CFG.alturaMao) / CFG.pxPorMetro, 0, 999.9);
     Som.setor(alt / 100 | 0); Som.ambiente({ pos: alt / 100, fogueira: est === 'fogueira' ? 1 : 0, quieto: est === 'cume' && tempoCume > 3 && tempoCume < 5 ? 1 : 0, queda: est === 'queda' ? Math.min(1, .25 + tEst / .9) : 0 }, dt);
-    if (est === 'preso' && tEst > .5 && !toque) preparar();
+    if (est === 'preso' && tEst > .5 && !toque && !manual) preparar();
   }
   function subirNevoa(dt) {
     const mao = -m.y / CFG.pxPorMetro, k = grampo(mao / 1000, 0, 1), P = CFG.pxPorMetro;
