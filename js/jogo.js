@@ -302,7 +302,6 @@ const Jogo = (() => {
     // Realce só quando a mão alcança
     const perto = est === 'ar' ? aoAlcance() : null;
     for (const h of AGARRAS) { if (h.y < camY - 90 || h.y > camY + H + 70 || h.quebrada) continue; const s = pSpr(h), tr = h === presa && h.tipo === 'amarela' ? Math.sin(agora * 70) * 3 * (gasto / CFG.tempoAmarela) ** 2 : 0, x = h.x - s.L / 2 + tr, y = h.y - SP.topo; if (h === perto) for (let k = 0; k < 8; k++) c.drawImage(s.br, x + Math.cos(k * TAU / 8) * 3.6, y + Math.sin(k * TAU / 8) * 3.6, s.L, SP.alt); c.drawImage(s.cv, x, y, s.L, SP.alt); 
-      if (h.amp) { c.strokeStyle = 'rgba(255,246,218,.55)'; c.lineWidth = 2.4; for (const d of [-1, 1]) { const q = h.x + d * (h.w / 2 + 15); c.beginPath(); c.moveTo(q, h.y - 5); c.lineTo(q + d * 5, h.y + 1); c.lineTo(q, h.y + 7); c.stroke(); } }
       if (h === presa && trincas && h.tipo === 'amarela') { const r = semente(h.id); c.strokeStyle = '#3b1608'; c.lineWidth = 2.6; c.beginPath(); for (let k = 0; k < trincas * 3; k++) { let a = h.x + tr + (r() - .5) * h.w * .8, b = h.y - 5; c.moveTo(a, b); for (let q = 0; q < 3; q++) c.lineTo(a += (r() - .5) * 13, b += 9); } c.stroke(); } }
     if (camY + H > CHAO - 60) { if (!chao || chao.falta) chao = fazerChao(); c.drawImage(chao, 0, CHAO - 60, W, 420); }
     if (est === 'preso' && toque && carga > CFG.cargaInicio) arco_();
@@ -313,9 +312,15 @@ const Jogo = (() => {
     if (FASE === 0 && (i === 8 || (i === 7 && mix))) nuvensFrente(i === 8 ? 1 - mix : mix);
     if (est === 'queda' && !salvo.calmo) { c.strokeStyle = 'rgba(255,248,230,.5)'; c.lineWidth = 2; c.beginPath(); for (let k = 0; k < 18; k++) { const [u, v] = flocos[k], y = H - ((v + tEst * 2.4) % 1) * (H + 120); c.moveTo(u * W, y); c.lineTo(u * W, y + 40 + 60 * tEst); } c.stroke(); }
   }
-  function arco_() { // os pontos saem da mesma física do salto
-    const i = impulso(carga, arraste), o = { x: m.x, y: m.y, vx: i.vx, vy: i.vy }; let n = 0; const total = (.75 + .4 * i.p) / PASSO;
-    for (let k = 1; k < total; k++) { passoFisica(o); if (k % 6 === 0 && ++n > 1) { const r = 3.9 - 2 * k / total; elipse(c, o.x, o.y, r + 1.3, r + 1.3); c.fillStyle = 'rgba(44,23,18,.5)'; c.fill(); elipse(c, o.x, o.y, r, r); c.fillStyle = '#fff6da'; c.fill(); } }
+  function arco_() { // corda com mosquetão: segue exatamente a mesma física do salto
+    const i = impulso(carga, arraste), o = { x: m.x, y: m.y, vx: i.vx, vy: i.vy }, P = [[o.x, o.y]], total = (.75 + .4 * i.p) / PASSO;
+    for (let k = 1; k < total && o.vy < Math.abs(o.vx) * 1.1 + 4; k++) { passoFisica(o); if ((o.x < 34 && o.vx <= 0 && i.vx < 0) || (o.x > W - 34 && i.vx > 0)) break; const u = P[P.length - 1]; if (Math.hypot(o.x - u[0], o.y - u[1]) > 3) P.push([o.x, o.y]); }
+    if (P.length < 4) return; const n = P.length - 1, a = Math.atan2(P[n][1] - P[n - 3][1], P[n][0] - P[n - 3][0]), traco = (cor, l) => { c.strokeStyle = cor; c.lineWidth = l; c.stroke(); };
+    c.save(); c.lineCap = c.lineJoin = 'round'; c.beginPath(); P.forEach((q, k) => k ? c.lineTo(...q) : c.moveTo(...q)); traco('#2a1626', 8.4); traco('#c98a2c', 5.4);
+    c.beginPath(); let d = 0; for (let k = 1; k <= n; k++) { const [x, y] = P[k], ux = x - P[k - 1][0], uy = y - P[k - 1][1], l = Math.hypot(ux, uy); d += l; if (d < 5.5) continue; d = 0; const tx = ux / l, ty = uy / l; c.moveTo(x - tx * 2 - ty * 2.3, y - ty * 2 + tx * 2.3); c.lineTo(x + tx * 2 + ty * 2.3, y + ty * 2 - tx * 2.3); } c.lineCap = 'butt'; traco('#7c4a14', 1.7); c.translate(-.9, -.9); c.beginPath(); P.forEach((q, k) => k ? c.lineTo(...q) : c.moveTo(...q)); traco('rgba(255,226,140,.5)', 1.3); c.translate(.9, .9);
+    c.translate(...P[n]); c.rotate(a + Math.sin(agora * 5) * .07); const anel = () => { c.beginPath(); c.moveTo(1, -4.5); c.lineTo(20, -8.5); c.bezierCurveTo(31, -9, 31, 8, 21, 7.5); c.lineTo(2, 5.5); c.bezierCurveTo(-5, 5, -5, -4.5, 1, -4.5); c.closePath(); };
+    c.lineCap = 'round'; anel(); traco('#2a1626', 7.6); anel(); traco('#aeb9c6', 4.4); c.beginPath(); c.moveTo(3, -5.4); c.lineTo(20, -9.2); traco('#f4f8fc', 1.4); c.beginPath(); c.moveTo(7, 6); c.lineTo(16, 7.1); traco('#2a1626', 7.6); c.beginPath(); c.moveTo(7, 6); c.lineTo(16, 7.1); traco('#e0a02c', 4.6);
+    c.beginPath(); c.moveTo(-5, 0); c.lineTo(1.5, 0); traco('#2a1626', 9.4); c.beginPath(); c.moveTo(-5, 0); c.lineTo(1, 0); traco('#c98a2c', 6.2); c.beginPath(); c.moveTo(-3, -2.6); c.lineTo(-3, 2.6); c.moveTo(.2, -2.6); c.lineTo(.2, 2.6); traco('#7c4a14', 1.6); c.restore();
   }
   const figura = (q, fx = 1) => { c.scale(fx, 1); macaco(c, quem(), q, corLenco()); };
   function quadroDe(p) { // qual quadro mostrar agora
