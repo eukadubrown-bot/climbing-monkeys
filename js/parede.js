@@ -80,7 +80,7 @@ function impulso(carga, arraste, forte = 1) {
   return { vx: Math.sin(a) * v, vy: -Math.cos(a) * v, p, a };
 }
 function passoFisica(o) {
-  o.vy += CFG.gravidade * PASSO;
+  o.vy = Math.min(CFG.velQuedaMax, o.vy + CFG.gravidade * (Math.abs(o.vy) < CFG.velAlto ? CFG.gravidadeAlto : o.vy > 0 ? CFG.gravidadeQueda : 1) * PASSO); // sobe normal, paira no alto e desce mais depressa
   o.x += o.vx * PASSO; o.y += o.vy * PASSO;
   if (o.x < 14) { o.x = 14; o.vx = 0; }
   if (o.x > CFG.largura - 14) { o.x = CFG.largura - 14; o.vx = 0; }
