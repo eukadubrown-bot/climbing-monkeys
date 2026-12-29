@@ -46,7 +46,10 @@ let PAL = PAL1;
 
 // ---- Pinturas ----
 const PINT = {}; let aoCarregar = () => {};
-const imagem = src => PINT[src] ||= (() => { const i = new Image(); i.onload = () => aoCarregar(src); i.src = 'assets/' + src; return i; })();
+// Numa página isolada (origem 'null'), a placa de vídeo só aceita pintura pedida com crossOrigin; se o servidor recusar, pede do jeito comum
+const imagem = src => PINT[src] ||= (() => { const i = new Image(); i.onload = () => aoCarregar(src);
+  if (self.origin === 'null') { i.crossOrigin = 'anonymous'; i.onerror = () => { i.onerror = null; i.removeAttribute('crossorigin'); i.src = 'assets/' + src; }; }
+  i.src = 'assets/' + src; return i; })();
 const pronta = i => i.complete && i.naturalWidth > 0;
 const FUNDOS = ['abcdefghij', 'babcaaccba', 'aacabbabcb', 'aababbabab', 'cababbabab', 'abbabbabaa', 'badbadbbdc'], fundo = (f, i) => imagem(i === 9 ? `f/c${f + 1}.webp` : `f/${f + 1}${FUNDOS[f][i]}.webp`); // o 10º estágio usa o panorama do cume
 // Luz de cada estágio por cima da pintura: [cor, força]

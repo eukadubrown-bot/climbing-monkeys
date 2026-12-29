@@ -106,6 +106,8 @@ const Corpo = (() => {
   const ritmo = d => { if (d > 0 && d < .05) { media += (d - media) * .02; if (media > .024) leve = true; } };
   const bonecos = {}; // um por lugar: a escalada, cada um da fogueira, o retrato
   const boneco = (onde, id) => { const k = onde + id; return bonecos[k] ||= new Boneco(id); };
-  const ok = id => !!CORPOS[id] && ligar() && pronta(atlasDe(id)) && pronta(mascara(id)) && temPose(id);
+  let lida = false; // a placa de vídeo recusa pintura de outra origem: experimenta uma vez e, se não der, ficam os quadros prontos
+  const podeLer = im => { if (lida) return true; try { const [, x] = tela(1, 1, 1); x.drawImage(im, 0, 0, 1, 1); x.getImageData(0, 0, 1, 1); return lida = true; } catch (e) { morto = true; gl = null; return false; } };
+  const ok = id => !!CORPOS[id] && ligar() && pronta(atlasDe(id)) && pronta(mascara(id)) && temPose(id) && podeLer(atlasDe(id));
   return { ritmo, boneco, ok, bonecos, desligar() { morto = true; gl = null; }, TRONCO, CABECA, BRACO_T, MAO_T, BRACO_F, MAO_F, COXA_T, PE_T, COXA_F, PE_F, RABO1, RABO2, PANO1, PANO2, NO };
 })();
