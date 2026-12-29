@@ -86,24 +86,31 @@ const Jogo = (() => {
   let hs = '', hm = '', hc = ''; function hud(f) { const r = relogio(base + crono); if (f || r !== hc) $('#crono').textContent = hc = r; $('#hud').classList.toggle('fruta', comFruta); const alt = FASE * 1000 + grampo(Math.round(-m.y / CFG.pxPorMetro), 0, 1000), s = String((presa ? setorDe(presa.m) : setorMax) + 1).padStart(2, '0') + ' / 10', t = milhar(alt) + ' m'; if (f || s !== hs) $('#setor').textContent = hs = s; if (f || t !== hm) $('#metros').textContent = hm = t; }
 
   // ---- Entrada: um polegar ----
-  function baixar(x, id) {
+  const forca = () => impulso(carga, arraste, comLenco('trovao') ? CFG.lencoTrovao : 1);
+  function baixar(x, id, y = H * .6) {
     if (pausado) return;
     if (est === 'abertura') { if (tEst > .3) fimAbertura(); return; }
     if (est === 'fogueira') { toque = { id, x, tipo: 'passar' }; return; }
-    if (est === 'preso') { if (!toque) { toque = { id, x, tipo: 'mirar' }; carga = 0; arraste = 0; } return; }
+    if (est === 'preso') { if (!toque) { toque = { id, x, y, ax: x, ay: y, max: grampo((H - y) * .85, 62, CFG.puxadaMax), tipo: 'mirar' }; carga = 0; arraste = 0; } return; }
     if (est === 'ar') agarrar();
     // chegada, rompendo e queda: o toque é ignorado e não fica pendente
   }
-  function mover(x, id) { if (toque && toque.id === id && toque.tipo === 'mirar') { mirar(toque.x - x); /* puxa para trás, como um estilingue */ } else if (toque && toque.id === id && toque.tipo === 'passar') desliza = x - toque.x; }
+  function mover(x, id, y = toque?.y) { if (toque && toque.id === id && toque.tipo === 'mirar') puxar(x, y); else if (toque && toque.id === id && toque.tipo === 'passar') desliza = x - toque.x; }
+  function puxar(x, y) { // estilingue: a distância do dedo ao começo do toque é a força, e o salto sai para o lado contrário
+    const t = toque, dx = x - t.x, dy = Math.max(0, y - t.y), L = Math.hypot(dx, dy); t.ax = x; t.ay = y;
+    if (L <= CFG.puxadaMorta) { carga = 0; return; } // voltou ao começo: soltar aqui cancela
+    const p = Math.min(1, (L - CFG.puxadaMorta) / (t.max - CFG.puxadaMorta)); t.puxou = true;
+    carga = CFG.cargaInicio + .001 + p * (CFG.cargaMax - CFG.cargaInicio); mirar(grampo(Math.atan2(-dx, dy) * 180 / Math.PI / CFG.anguloMax, -1, 1) * CFG.arrasteMax);
+  }
   function mirar(v) { arraste = v; if (Math.abs(arraste) > 12) corpo.f = Math.sign(arraste); }
   function soltar(id, cancelado) {
     if (!toque || toque.id !== id) return; const t = toque; toque = null;
     if (cancelado) { carga = 0; return; }
     if (t.tipo === 'passar') { if (Math.abs(desliza) > 42) passar(desliza < 0 ? 1 : -1); }
-    else if (t.tipo === 'mirar' && est === 'preso') { if (carga >= CFG.cargaInicio) saltar(); carga = 0; }
+    else if (t.tipo === 'mirar' && est === 'preso') { if (carga > CFG.cargaInicio) saltar(); carga = 0; }
   }
   function saltar() {
-    const i = impulso(carga, arraste); m.vx = i.vx; m.vy = i.vy; origem = presa; presa = null; saiu = false; correndo = true; trava = 0; fechada = 0; ir('ar'); sobra = 0; corpo.largou = corpo.golpe = false; corpo.mortal = i.p > .9 && !salvo.calmo && Math.random() < .4 ? -i.vy : 0;
+    const i = forca(); m.vx = i.vx; m.vy = i.vy; origem = presa; presa = null; saiu = false; correndo = true; trava = 0; fechada = 0; ir('ar'); sobra = 0; corpo.largou = corpo.golpe = false; corpo.mortal = i.p > .9 && !salvo.calmo && Math.random() < .4 ? -i.vy : 0;
     salvo.saltos++; if (tentativa > 0) salvo.sabeSaltar = true; Som.efeito('salto'); corpo.dx = corpo.dy = 0; poeira(m.x, m.y, 5, corParede(-m.y / CFG.pxPorMetro, 'luz'));
   }
   const aoAlcance = () => { for (const h of AGARRAS) if (!h.quebrada && Math.abs(h.y - m.y) <= CFG.alcanceY && alcanca(h, m.x, m.y) && (saiu || h !== origem)) return h;
@@ -177,10 +184,10 @@ const Jogo = (() => {
     if (est === 'fogueira') { giro += (vendo - giro) * Math.min(1, dt * 9); if (!toque) desliza *= 1 - Math.min(1, dt * 12); }
     if (est === 'chegada' && tEst > (chegouRepetindo ? .85 : 1.1)) { ir('preso'); Som.efeito('verde'); setorVisto = 0; frase(0, ultimaDur < CFG.quedaRapida && partidas() ? 1.8 : CFG.tempoFrase); }
     if (est === 'preso') {
-      if (toque) carga += dt * (comLenco('trovao') ? CFG.lencoTrovao : 1);
-      const p = carga > CFG.cargaInicio ? impulso(carga, arraste).p : 0, incl = carga > CFG.cargaInicio ? -impulso(carga, arraste).a * .16 : 0; corpo.carga += (p - corpo.carga) * Math.min(1, dt * 14);
+      if (toque?.id === 'k') carga += dt;
+      const p = carga > CFG.cargaInicio ? forca().p : 0, incl = carga > CFG.cargaInicio ? -forca().a * .16 : 0; corpo.carga += (p - corpo.carga) * Math.min(1, dt * 14);
       corpo.vth += (-(corpo.th - incl) * 34 - corpo.vth * 3.6) * dt; corpo.th += corpo.vth * dt; corpo.vest += (-corpo.est * 190 - corpo.vest * 15) * dt; corpo.est += corpo.vest * dt;
-      if (est === 'preso') { susto = Math.max(0, susto - dt * 3); if (!salvo.sabeSaltar || !salvo.sabeAgarrar) dica(tEst > .3 ? tEst > 0 && toque ? 'Puxe para trás e solte' : 'Segure, puxe para trás e solte' : ''); }
+      if (est === 'preso') { susto = Math.max(0, susto - dt * 3); if (!salvo.sabeSaltar || !salvo.sabeAgarrar) dica(tEst > .3 ? toque?.puxou ? 'Solte quando a pedra acender' : 'Puxe o dedo para baixo' : ''); }
       if (presa.tipo === 'amarela') { // racha em três avisos, quebra e larga o macaco no ar: ainda dá para agarrar outra
         gasto += dt; const n = Math.floor(gasto / tempoAmarela * 4); if (n > trincas && n < 4) { trincas = n; Som.efeito('racha'); farelo(presa, 3 + n * 2); susto = n > 1 ? .9 : susto; }
         if (gasto >= tempoAmarela) { Som.efeito('rompe'); farelo(presa, 22); presa.quebrada = true; presa.volta = CFG.tempoVolta; origem = presa; presa = null; saiu = true; toque = null; carga = 0; trava = 0; sobra = 0; m.vx = 0; m.vy = 40; corpo.largou = true; corpo.golpe = false; corpo.mortal = 0; ir('ar'); }
@@ -335,6 +342,7 @@ const Jogo = (() => {
     if (est !== 'cume') { Perigos.mao(c); Perigos.frente(c, camY, camY + H); }
     for (const p of parts) { const a = 1 - p.t / p.vida; c.save(); c.translate(p.x, p.y); c.globalAlpha = Math.min(1, a * 2); if (p.tipo === 2) { c.globalAlpha = a * .5; elipse(c, 0, 0, p.r * (2 - a), p.r * (2 - a)); pinta(c, p.cor); } else { c.rotate(p.a + p.t * 6); if (p.tipo === 1) { elipse(c, 0, 0, p.r * 1.3, p.r * .6); pinta(c, p.cor, 1.2); } else { poli(c, [[-p.r, 0], [0, -p.r], [p.r, .3 * p.r], [0, p.r]]); pinta(c, p.cor, 1.6); } } c.restore(); }
     c.restore();
+    if (est === 'preso' && toque?.puxou) desenharPuxada();
     desenharNevoa(); if (est === 'preso' || est === 'ar') Perigos.ar(c, W, H);
     if (FASE === 0 && (i === 8 || (i === 7 && mix))) nuvensFrente(i === 8 ? 1 - mix : mix);
     if (est === 'queda' && !salvo.calmo) { c.strokeStyle = 'rgba(255,248,230,.5)'; c.lineWidth = 2; c.beginPath(); for (let k = 0; k < 18; k++) { const [u, v] = flocos[k], y = H - ((v + tEst * 2.4) % 1) * (H + 120); c.moveTo(u * W, y); c.lineTo(u * W, y + 40 + 60 * tEst); } c.stroke(); }
@@ -352,13 +360,18 @@ const Jogo = (() => {
     });
   }
   function calcularMira() { // mesma física do salto, com o vento e as pedras móveis no lugar em que estarão
-    const i = impulso(carga, arraste), o = { x: m.x, y: m.y, vx: i.vx, vy: i.vy }, P = [[o.x, o.y]], total = (.75 + .4 * i.p) / PASSO, acesas = new Set(), extra = comLenco('carvao') ? CFG.lencoCarvao : 0;
-    const perto = AGARRAS.filter(h => h !== presa && !h.quebrada && h.tipo !== 'vermelha' && h.y > m.y - 330 && h.y < m.y + 90); let fim = 0, alto = 0;
+    const i = forca(), o = { x: m.x, y: m.y, vx: i.vx, vy: i.vy }, P = [[o.x, o.y]], total = (.75 + .4 * i.p) / PASSO, acesas = new Set(), extra = comLenco('carvao') ? CFG.lencoCarvao : 0;
+    const perto = AGARRAS.filter(h => h !== presa && !h.quebrada && h.tipo !== 'vermelha' && h.y > m.y - 380 && h.y < m.y + 90); let fim = 0, alto = 0;
     for (let k = 1; k < total && o.y < m.y + 60; k++) {
       const t = mundo + k * PASSO; o.vx += Perigos.vento(t) * PASSO; passoFisica(o); P.push([o.x, o.y]); if (o.vy < 0) alto = k;
       for (const h of perto) if (!acesas.has(h) && Math.abs(o.y - h.y) <= CFG.alcanceY + extra && Math.abs(o.x - xEm(h, t)) <= h.w / 2 + CFG.alcanceX + extra) { acesas.add(h); fim = k; }
     }
     return { P: P.slice(0, Math.max(alto + 1, acesas.size ? fim + 12 : alto + 20)), acesas };
+  }
+  function desenharPuxada() { // de onde o dedo partiu: voltar para dentro do círculo cancela
+    const { x, y, ax, ay } = toque, by = Math.max(y, ay), L = Math.hypot(ax - x, by - y), R = CFG.puxadaMorta, volta = L <= R;
+    c.save(); c.lineCap = 'round'; for (const [cor, l] of [['rgba(34,16,34,.4)', 5], [volta ? 'rgba(255,252,244,.95)' : 'rgba(255,252,244,.6)', 2.4]]) { c.strokeStyle = cor; c.lineWidth = l; c.beginPath(); c.arc(x, y, R, 0, TAU); if (!volta) { c.moveTo(x + (ax - x) / L * R, y + (by - y) / L * R); c.lineTo(ax, by); } c.stroke(); }
+    c.restore();
   }
   function desenharMira({ P }) { // os tracinhos ficam presos à distância da mão: não correm enquanto a força muda
     if (gizS !== S) fazerGiz(); let d = -12, n = 0; const T = [];
@@ -453,7 +466,7 @@ const Jogo = (() => {
   }
   function desenharRetrato() { const [x, id, alt] = retrato, w = x.canvas.width, h = x.canvas.height; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.translate(w * (.5 + (APOIO[id][1] - .5) * (VIRADO[id] ? -1 : 1) * alt / 480 * CELG / w), h * .94); sombraPe(x, w * .34, .3); x.scale(VIRADO[id] ? -1 : 1, 1); if (alt < 500 && temPose(id)) { x.translate(24, 0); x.scale(1, 1 + Math.sin(agora * 1.7) * .011); pose(x, id, OLHA, 1.12, corLenco()); } else macacoPerto(x, id, agora, alt, corLenco()); }
   function ajustes() {
-    painel('Ajustes', `<div class="ops">${OPS}</div><h3>Como jogar</h3><p><b>Pular:</b> segure, puxe o dedo para trás e solte. Puxou para a esquerda, ele salta para a direita. Quanto mais tempo segurando, mais longe.</p><p><b>Agarrar:</b> no ar, toque quando o macaco passar pela pedra. Na mira, as pedras que ele alcança ficam acesas.</p><p><b>Verde</b> segura sempre. <b>Amarela</b> quebra em pouco tempo e depois nasce de novo. <b>Vermelha</b> tem espinho.</p><p><b>Obstáculos:</b> da fase 2 em diante, algumas pedras têm surpresa. Se a mão soltar, toque logo para segurar de novo. Na fase 5, o vento empurra o salto e o risco de giz já mostra o desvio.</p><p><b>Névoa:</b> começa a subir aos 100 m de cada fase e espera na pedra dos 500 m.</p>
+    painel('Ajustes', `<div class="ops">${OPS}</div><h3>Como jogar</h3><p><b>Pular:</b> puxe o dedo para baixo e solte, como um estilingue. Quanto mais puxar, mais longe ele vai. Puxou para a esquerda, ele salta para a direita. Para cancelar, volte o dedo ao começo e solte.</p><p><b>Agarrar:</b> no ar, toque quando o macaco passar pela pedra. Na mira, as pedras que ele alcança ficam acesas.</p><p><b>Verde</b> segura sempre. <b>Amarela</b> quebra em pouco tempo e depois nasce de novo. <b>Vermelha</b> tem espinho.</p><p><b>Obstáculos:</b> da fase 2 em diante, algumas pedras têm surpresa. Se a mão soltar, toque logo para segurar de novo. Na fase 5, o vento empurra o salto e o risco de giz já mostra o desvio.</p><p><b>Névoa:</b> começa a subir aos 100 m de cada fase e espera na pedra dos 500 m.</p>
       <h3>Guardar o progresso</h3><p>Tudo fica só neste aparelho. Copie o código para guardar ou levar para outro.</p><textarea id="codigo" rows="3" aria-label="Código do progresso" spellcheck="false" autocapitalize="off"></textarea><div class="dupla"><button data-f="copiar">Copiar meu código</button><button data-f="colar">Usar este código</button></div><p id="caviso" role="status"></p>`); ops();
   }
   const URL_JOGO = 'https://eukadubrown-bot.github.io/climbing-monkeys/';
@@ -486,9 +499,9 @@ const Jogo = (() => {
   }
   let antes = 0, manual = false;
   function laco(t) { const dt = Math.min(.05, (t - antes) / 1000 || 0); antes = t; if (!manual) { if (!pausado) atualizar(dt); desenhar(); if (retrato) desenharRetrato(); } requestAnimationFrame(laco); }
-  const px = e => (e.clientX - palco.getBoundingClientRect().left) * W / palco.clientWidth, botao = e => e.target.closest?.('button,#pausa,#painel,#cartao');
-  addEventListener('pointerdown', e => { if (botao(e) || (e.pointerType === 'mouse' && e.button)) return; e.preventDefault(); Som.iniciar(); baixar(px(e), e.pointerId); }, { passive: false });
-  addEventListener('pointermove', e => mover(px(e), e.pointerId));
+  const px = e => (e.clientX - palco.getBoundingClientRect().left) * W / palco.clientWidth, py = e => (e.clientY - palco.getBoundingClientRect().top) * W / palco.clientWidth, botao = e => e.target.closest?.('button,#pausa,#painel,#cartao');
+  addEventListener('pointerdown', e => { if (botao(e) || (e.pointerType === 'mouse' && e.button)) return; e.preventDefault(); Som.iniciar(); baixar(px(e), e.pointerId, py(e)); }, { passive: false });
+  addEventListener('pointermove', e => mover(px(e), e.pointerId, py(e)));
   addEventListener('pointerup', e => { Som.iniciar(); soltar(e.pointerId); }); addEventListener('pointercancel', e => soltar(e.pointerId, true));
   for (const n of ['contextmenu', 'gesturestart', 'selectstart']) addEventListener(n, e => { if (!e.target.closest?.('textarea')) e.preventDefault(); }); addEventListener('touchmove', e => { if (!e.target.closest?.('#pcorpo,#cartao')) e.preventDefault(); }, { passive: false });
   // Teclado: espaço faz o papel do dedo, setas miram
@@ -513,7 +526,8 @@ const Jogo = (() => {
   return {
     relampago() { raio = 1; raioX = 20 + Math.random() * 90; raioS = Math.random() * 1e6; },
     // Só para os testes automáticos
-    _: { calcularMira, manual(v) { manual = v; }, passo(dt) { atualizar(dt); }, desenhar, baixar, mover, soltar, comecar, trocarFase, fogueira, cair, vencer, ficha: i => ficha(MACACOS[i]), oficina, livreEm: livre, codigo, usarCodigo, ganhar, limpar, pular() { if (est === 'abertura') fimAbertura(); }, fechar, get e() { return { est, tEst, m, presa, camY, H, carga, toque, salvo, tempoCume, crono, mundo, gasto, base, comFruta, usouFruta, segura, vendo, novos, arraste, get nevoa() { return nevoa; }, set nevoa(v) { nevoa = v; }, set tempoCume(v) { tempoCume = v; }, corpo, parts, tFrase }; },
+    _: { calcularMira, forca, puxar(q, d, id = 1) { // para os testes: põe o dedo onde dá a carga q e a mira d
+        const p = grampo((q - CFG.cargaInicio) / (CFG.cargaMax - CFG.cargaInicio), .001, 1), a = d / CFG.arrasteMax * CFG.anguloMax * Math.PI / 180, L = CFG.puxadaMorta + p * (CFG.puxadaMax - CFG.puxadaMorta); baixar(200, id, 300); mover(200 - Math.sin(a) * L, id, 300 + Math.cos(a) * L); }, manual(v) { manual = v; }, passo(dt) { atualizar(dt); }, desenhar, baixar, mover, soltar, comecar, trocarFase, fogueira, cair, vencer, ficha: i => ficha(MACACOS[i]), oficina, livreEm: livre, codigo, usarCodigo, ganhar, limpar, pular() { if (est === 'abertura') fimAbertura(); }, fechar, get e() { return { est, tEst, m, presa, camY, H, carga, toque, salvo, tempoCume, crono, mundo, gasto, base, comFruta, usouFruta, segura, vendo, novos, arraste, get nevoa() { return nevoa; }, set nevoa(v) { nevoa = v; }, set tempoCume(v) { tempoCume = v; }, corpo, parts, tFrase }; },
       ir(id) { chegar(); presa = AGARRAS[id]; m.x = presa.x; m.y = presa.y; camY = m.y - H * CFG.alturaMao; setorVisto = setorMax = setorDe(presa.m); presa.ob === 'seca' && (presa.calor = 0); segura = presa; veu = 0; ir('preso'); } },
   };
 })();

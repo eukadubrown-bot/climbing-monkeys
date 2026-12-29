@@ -11,7 +11,7 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - Só seis macacos: Garagista, Faísca, Gambiarra, Marreta, Ferrugem, Monge. Nada de boneco articulado nem pintura parada: a base são as poses pintadas que ele manda.
 - Música calma o tempo todo; toda queda volta à fogueira; clima calmo, sem monstro de briga.
 - Título em placa de madeira e interface com estética garagista (oficina de fundo de quintal). Letra: Carter One.
-- Mira: o Kadu recusou a corda com mosquetão. Escolheu tracinhos de giz, sem seta na ponta, com a pedra acesa. Falta ele dizer se a força passa a seguir o dedo ou continua subindo com o tempo.
+- Mira: o Kadu recusou a corda com mosquetão. Escolheu tracinhos de giz, sem seta na ponta, com a pedra acesa. A força segue o dedo, como um estilingue (`puxar` em `js/jogo.js`): puxou mais, vai mais longe; voltou ao começo, cancela. No teclado, a força ainda sobe com o tempo.
 - Selo BETA: plaquinha de metal na placa e na imagem do link (WhatsApp).
 
 ## Lote 1 de artes (feito, no link de teste)
@@ -35,12 +35,12 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - Na fogueira o Monge agora senta no chão e só levita de vez em quando.
 
 ## Esperando o Kadu
-Testar e aprovar os Lotes 1, 2 e 3 no link de teste, e dizer se a fase 5 está fácil, difícil ou no ponto. Com o ok, juntar à `etapa-2`; o site público é outra aprovação.
+Lotes 1, 2 e 3 aprovados e na `etapa-2`. Falta ele testar a mira nova (PR 4) e dizer se a fase 5 está fácil, difícil ou no ponto. O site público é outra aprovação.
 
 ## Ideias de jogo (ele adorou todas)
 - Um obstáculo por fase: 1 nada novo; 2 roldanas que descem; 3 sol que cansa a mão; 4 jatos de vapor; 5 vento e pedra molhada; 6 martelos em ritmo; 7 tudo misturado e trilhos que desabam.
 - Bichos: gavião, caranguejo de ferro, morcegos; máquina do Encarregado nos últimos 100 m, no lugar da névoa.
-- Lenços com função: Chuva não escorrega; Musgo faz a amarela durar mais; Feira rende mais Prestígio; Cachoeira aguenta vapor e calor; Trovão carrega mais rápido; Carvão alcança mais longe; Alvorada dá um segundo salto por subida; Estação atrasa a névoa. Mostrar o lenço usado junto do recorde.
+- Lenços com função: Chuva não escorrega; Musgo faz a amarela durar mais; Feira rende mais Prestígio; Cachoeira aguenta vapor e calor; Trovão pula mais alto (era carregar mais rápido, que perdeu o sentido; a troca é palpite meu, falta o ok do Kadu); Carvão alcança mais longe; Alvorada dá um segundo salto por subida; Estação atrasa a névoa. Mostrar o lenço usado junto do recorde.
 - Tudo acima já está no link de teste. Poder por macaco fica para depois.
 
 ## Animação dos macacos
