@@ -170,6 +170,17 @@ const Som = (() => {
     fruta() { abaixar(); seq(4, .1, (t, i) => { const f = hz(grau([0, 2, 4, 7][i], fase, 77)); nota('sine', f, f, .4, .1, t); }); estalo(.2, 1400, .05); },
     medalha() { abaixar(); seq(5, .13, (t, i) => { const f = hz(grau([0, 4, 7, 9, 11][i], fase, 65)); nota('triangle', f, f, .8, .09, t); }); },
     trava() { abaixar(); estalo(.6, 1100, .05); nota('triangle', 240, 130, .22, .3); nota('sine', 1500, 1420, .5, .04); },
+    chia() { estalo(.05, 5200, .7, ac.currentTime, 'highpass', .4); },
+    vapor() { estalo(.16, 3600, .95, ac.currentTime, 'highpass', .4); estalo(.12, 700, .5, ac.currentTime, 'bandpass', .6); },
+    martelada() { abaixar(); nota('sine', 130, 52, .2, .4); nota('triangle', 1320, 1220, .4, .05); estalo(.4, 1900, .05); },
+    respingo() { for (let i = 0; i < 4; i++) nota('sine', 700 + Math.random() * 500, 1500, .05, .05, ac.currentTime + i * .05); estalo(.09, 2400, .14); },
+    polia() { estalo(.035, 1300, .03, ac.currentTime, 'bandpass', 8); },
+    vento() { estalo(.13, 620, 3, ac.currentTime, 'bandpass', .7); estalo(.05, 1700, 2.4, ac.currentTime + .5, 'bandpass', .8); },
+    gaviao() { const t = ac.currentTime; nota('sawtooth', 2500, 1650, .5, .022, t); nota('sine', 2550, 1700, .55, .05, t); },
+    morcego() { seq(5, .055, t => nota('sine', 3600 + Math.random() * 900, 3000, .035, .025, t)); },
+    belisca() { for (const d of [0, .09]) estalo(.3, 3100, .03, ac.currentTime + d, 'bandpass', 5); nota('triangle', 640, 420, .09, .1); },
+    mola() { nota('triangle', 260, 760, .22, .1); estalo(.14, 2100, .05); },
+    maquina() { abaixar(); nota('sine', 74, 58, 1.8, .34, ac.currentTime, .2); seq(4, .32, (t, i) => estalo(.2, 420 - i * 30, .12, t, 'bandpass', 2)); estalo(.09, 3000, 1.4, ac.currentTime + .9, 'highpass', .4); },
     toque() { nota('sine', 520, 660, .08, .06); },
   };
   return {

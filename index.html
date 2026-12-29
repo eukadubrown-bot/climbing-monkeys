@@ -6,8 +6,10 @@
 <meta name="theme-color" content="#7a5f9c">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Monkeys"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Suba a montanha com um polegar só: segure, puxe e solte. Toda queda volta à fogueira.">
+<meta property="og:type" content="website"><meta property="og:title" content="Climbing Monkeys"><meta property="og:description" content="Suba a montanha com um polegar só. Toda queda volta à fogueira."><meta property="og:url" content="https://eukadubrown-bot.github.io/climbing-monkeys/"><meta property="og:image" content="https://eukadubrown-bot.github.io/climbing-monkeys/link.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="628"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<link rel="preload" href="assets/fogueira.webp" as="image"><link rel="preload" href="assets/ui/placa.webp" as="image">
+<link rel="preload" href="assets/acampamento.webp" as="image"><link rel="preload" href="assets/ui/placa.webp" as="image">
 <style>
 /* sem os algarismos: o 1 da Carter parece um I, então os números vêm da Baloo */
 @font-face{font-family:Carter;src:url(assets/carter.woff2) format("woff2");font-display:swap;unicode-range:U+20-2F,U+3A-FF,U+2013-2026}
@@ -144,6 +146,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-height:800px){#cartao{top:calc(var(--ts) + 58px);padding:20px 22px 17px}#cartao h2{font-size:25px}#cfala{font-size:17px;line-height:1.22;margin:4px 0 6px}#clista{font-size:15.5px;line-height:1.28;margin-bottom:9px}#clista em{font-size:24px}#cseguir{min-height:56px}#cartao .dupla{margin-top:8px}#cartao .dupla button{min-height:46px}}
 @media(max-width:350px){#cseguir{font-size:16px;padding:6px 24px 8px}.peca{gap:7px;padding:13px 10px 14px}.peca .desenho{width:44px;height:44px}.peca .desenho .ic{width:34px;height:34px}.peca button{min-width:66px;padding:8px 8px 9px;font-size:14px}}
 #cseguir,.grande,#seguir,#largar,.mini,.solto,.dupla button,.peca button{font-family:var(--titulo);font-weight:400}
+.selo{margin:0 0 0 3px;width:26px;height:26px}#clista em .selo{width:30px;height:30px}.peca .faz{display:flex;align-items:center;gap:6px;color:#1f5a4b;margin-top:4px!important}.faz img{width:32px;height:32px;flex:none}
 [hidden]{display:none!important}
 @media(max-width:350px){#hud{font-size:20px;padding-left:30px}#cseguir{font-size:18px;padding:6px 10px}#cartao .dupla button{font-size:14px;padding:4px}.ops{gap:4px}.ops button{font-size:12.5px;padding:4px 8px}}
 @media(max-height:480px){#diario,#qoficio{display:none}#comecar{padding:6px 20px;min-width:0;margin-bottom:8px}#quem{margin-top:auto}.menu button{min-width:0;padding:2px 10px;font-size:14px}#hud{font-size:16px}#hud span{min-width:0}#cartao{top:6px;max-height:calc(100% - 14px);left:4px;right:4px;padding:10px}.nota{left:8px;right:8px;padding:6px 10px}#dica{font-size:14px;bottom:12px}#pausa{gap:8px;padding:6px}#pausa .ops{flex-wrap:wrap}}
@@ -166,5 +169,5 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="pausa" hidden><h2>Pausa</h2><button id="seguir">Continuar</button><button id="largar">Voltar à fogueira</button>
 <div class="ops"><button data-f="op" data-v="musica" data-op="musica" aria-pressed="true">Música</button><button data-f="op" data-v="sons" data-op="sons" aria-pressed="true">Sons</button><button data-f="op" data-v="calmo" data-op="calmo" aria-pressed="false">Menos movimento</button></div></div>
 <div id="aviso" role="status"></div></div>
-<script src="js/config.js"></script><script src="js/roteiro.js"></script><script src="js/rotas.js"></script><script src="js/parede.js"></script><script src="js/pintura.js"></script><script src="js/arte.js"></script><script src="js/quadros.js"></script><script src="js/poses.js"></script><script src="js/macacos.js"></script><script src="js/som.js"></script><script src="js/jogo.js"></script>
+<script src="js/config.js"></script><script src="js/roteiro.js"></script><script src="js/rotas.js"></script><script src="js/parede.js"></script><script src="js/pintura.js"></script><script src="js/arte.js"></script><script src="js/quadros.js"></script><script src="js/poses.js"></script><script src="js/macacos.js"></script><script src="js/pecas.js"></script><script src="js/obstaculos.js"></script><script src="js/perigos.js"></script><script src="js/som.js"></script><script src="js/jogo.js"></script>
 </body></html>
