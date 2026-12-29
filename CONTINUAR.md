@@ -43,7 +43,7 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - Sons em `PANO` (`js/som.js`): um toque curto no salto e o som completo a cada 5 a 10 s (`agitar` em `js/jogo.js`). O modo calmo solta um terço das partículas e abranda os clarões.
 - As funções dos lenços não mudaram.
 
-## Corpo vivo (no link de teste, esperando o ok do Kadu)
+## Corpo vivo (aprovado pelo Kadu, na `etapa-2`)
 - Pedido do Kadu: mais movimentos em todos os macacos, animação natural, sem cara de troca de slide, e física boa. A base continua sendo as poses pintadas dele: cada pintura inteira ganhou uma malha invisível e 14 ossos, e dobra; não são peças recortadas.
 - `js/corpos.js` (gerado: malha, ossos e pesos de cada pose), `js/corpo.js` (uma mola por osso, desenho em WebGL, troca de pintura no meio do movimento com as duas dobradas no mesmo esqueleto), `js/gestos.js` (o que o corpo faz em cada momento: escalada, fogueira, topo). Sem WebGL, volta sozinho aos quadros prontos de `js/quadros.js`, então eles ficam.
 - Para refazer: `ferramentas/corpo/marcas.py` tem as articulações de cada pose; `python3 gera.py [prova.png]` nessa pasta regrava `js/corpos.js` (numpy, scipy, opencv). Refazer sempre que as folhas dos macacos mudarem.
@@ -52,7 +52,7 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - Tudo se ajusta em `js/config.js`; os números são palpites meus.
 
 ## Esperando o Kadu
-Lotes 1, 2 e 3, mira nova (giz e força no dedo) e lenços com vida: aprovados e na `etapa-2`. Corpo vivo e física nova: falta o ok dele. Falta também ele dizer se a fase 5 está fácil, difícil ou no ponto. O site público é outra aprovação.
+Lotes 1, 2 e 3, mira nova (giz e força no dedo), lenços com vida, corpo vivo e física nova: aprovados e na `etapa-2`. Falta ele dizer se o jogo engasga no iPhone. Falta também ele dizer se a fase 5 está fácil, difícil ou no ponto. O site público é outra aprovação.
 
 ## Ideias de jogo (ele adorou todas)
 - Um obstáculo por fase: 1 nada novo; 2 roldanas que descem; 3 sol que cansa a mão; 4 jatos de vapor; 5 vento e pedra molhada; 6 martelos em ritmo; 7 tudo misturado e trilhos que desabam.
