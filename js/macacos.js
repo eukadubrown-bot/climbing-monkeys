@@ -21,6 +21,10 @@ const DESCANSO = [[7, MEDITA], [9, OLHA], [12.5, CUTUCA], [14, OLHA], [21, MEDIT
 const poseDescanso = (id, t, caiu) => caiu && t < 4 ? t < 2.5 ? SACODE : ENCARA : naLista(DESCANSO_DE[id] || DESCANSO, Math.max(0, t - (caiu ? 4 : 0)) % 29.5);
 const alturaPose = id => Math.max(...POSES[id].q.slice(MEDITA, CANSADO).map((q, i) => POSES[id].a[MEDITA + i][1] - q[5])); // do chão ao ponto mais alto, entre as poses da fogueira
 function macacoDescansa(c, id, t, tEst, caiu, e, pano, parado) {
+  if (Corpo.ok(id)) { // corpo em movimento: as molas emendam uma pose na outra
+    const b = Corpo.boneco('fogo', id), i = poseDescanso(id, tEst, caiu), voa = id === 'monge' && i === CUTUCA ? Math.sin(t * 1.3) * 9 - 14 : 0; Gestos.descanso(b, id, i, t, parado); b.ate(t); b.voa = b.voa === undefined ? voa : b.voa + (voa - b.voa) * .06;
+    c.save(); c.scale(e, e); c.translate(0, b.voa); b.lugar('fogo', 0, 0, 1); b.desenha(c, pano); c.restore(); return;
+  }
   const TR = .16, i = poseDescanso(id, tEst, caiu), a = tEst > TR ? poseDescanso(id, tEst - TR, caiu) : i, f = parado ? .4 : 1, um = q => { c.save(); if (q === SACODE) c.translate(Math.sin(t * 26) * 1.2 * f, 0); if (q === CUTUCA) id === 'monge' ? c.translate(0, (Math.sin(t * 1.3) * 9 - 6) * e) : c.rotate(Math.sin(t * (id === 'ferrugem' ? 1.2 : 3.2)) * .012 * f); const s = Math.sin(t * 1.7) * .011 * f; c.scale(1 - s * .5, 1 + s); pose(c, id, q, e, pano); c.restore(); };
   if (a !== i) { let k = 0; for (let q = TR; q > 0; q -= .01) if (poseDescanso(id, tEst - q, caiu) === i) { k = q / TR; break; } um(a); c.globalAlpha *= k; um(i); } else um(i);
 }

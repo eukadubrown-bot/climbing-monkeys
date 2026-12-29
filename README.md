@@ -31,6 +31,8 @@ Depois abra `http://localhost:8123`. No GitHub Pages, publique a pasta raiz da b
 | `js/rotas.js` | As paredes das fases 2 a 7, geradas por `testes/gerar.js` |
 | `js/arte.js`, `js/pintura.js` | Paisagens, parede, pedras e o lugar de cada pintura nos arquivos |
 | `js/macacos.js` | Os seis macacos: quadros da pintura inteira e a cor do lenço |
+| `js/corpo.js`, `js/gestos.js` | O corpo que se dobra (ossos e molas) e os movimentos de cada momento |
+| `js/corpos.js` | Malha e ossos de cada pose, gerados por `ferramentas/corpo/gera.py` |
 | `js/som.js` | Um modo grego por fase (fá lídio, jônio, mixolídio, dórico, eólio, frígio, lócrio), ambientes e efeitos, sintetizados na hora |
 | `js/jogo.js` | Regras, câmera, telas e entrada |
 | `sw.js` | Cópia para jogar sem internet. Ao mudar arquivos de `assets`, atualize a lista e o número da versão |
@@ -42,8 +44,9 @@ Depois abra `http://localhost:8123`. No GitHub Pages, publique a pasta raiz da b
 | `node testes/rota.js [fase]` | Rota sempre possível, nenhuma área de contato sobreposta, cada atalho economiza um salto. Rode ao mexer no salto ou nas paredes |
 | `node testes/musica.js` | Toda nota pertence ao modo da fase |
 | `node testes/partida.js` | Joga no navegador: regras, quedas, fruta, compras, código de cópia, desafio, fase completa |
+| `node testes/corpo.js` | Movimento contínuo, sem saltos entre poses, perdões do controle e física da queda |
 | `node testes/equilibrio.js [url] [fase]` | Até onde chega quem pensa 0,35 a 5 segundos por salto antes de a névoa alcançar |
 
-Os dois últimos precisam do Playwright e do servidor local ligado.
+Os três últimos precisam do Playwright e do servidor local ligado.
 
 O progresso fica só no aparelho de quem joga; em Ajustes há um código para guardar ou levar para outro. As pinturas de `assets` foram montadas a partir das artes do Kadu. Fontes: Titan One, Baloo 2 e Kalam (SIL Open Font License).

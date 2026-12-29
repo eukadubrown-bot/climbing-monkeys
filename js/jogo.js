@@ -47,6 +47,12 @@ const Jogo = (() => {
   const pano = () => salvo.lenco; let tPano = 3;
   function agitar(n) { Lencos.agitar(n); Som.pano(salvo.lenco); tPano = 5 + Math.random() * 5; } // o lenço se manifesta: solta um punhado de partículas e o som dele
 
+  // Sensação de peso: congelada curta, tremor, adiantamento da câmera e perdões de toque
+  let parada = 0, treme = 0, olhar = 0, guardado = 0, coiote = 0, pePousa = 0, tTrilha = 0;
+  function pancada(px, s = CFG.parada) { parada = Math.max(parada, s); if (!salvo.calmo) treme = Math.max(treme, px * CFG.tremor); }
+  const embalo = (vx, vy, k) => { if (Corpo.ok(quem())) Corpo.boneco('subida', quem()).embalo(vx * (corpo.fv < 0 ? -1 : 1) / ESC_M, vy / ESC_M, k); }; // braços, pernas, rabo e lenço sentem o tranco
+  const mirando = () => toque?.tipo === 'mirar' && toque.puxou && carga > CFG.cargaInicio;
+
   function ir(e) { est = e; tEst = 0; }
   let caiu = false; // voltou de uma queda: sacode a poeira antes de sentar
   function fogueira() {
@@ -68,7 +74,7 @@ const Jogo = (() => {
     ir('chegada'); Lencos.limpar(); chegouRepetindo = partidas() > 0; presa = verdes[0]; origem = null; saiu = true;
     m.x = presa.x; m.y = presa.y; m.vx = m.vy = 0; Object.assign(corpo, { th: 0, vth: 0, est: 0, vest: 0, f: 1, fv: 1, gira: 0, dx: 0, dy: 0, carga: 0, pegou: false, solto: 0, antes: -1 });
     toque = null; carga = arraste = trava = fechada = susto = tentativa = 0; setorVisto = -1; setorMax = 0; sobra = 0; parts = []; mundo = crono = gasto = trincas = tAviso = 0; correndo = descansando = false; nevoa = null; maquina = 0; hc = ''; for (const h of AGARRAS) { h.quebrada = false; h.x = xEm(h, 0); } m.x = presa.x; Perigos.zerar(); usouAlvorada = false; tempoAmarela = CFG.tempoAmarela * (comLenco('musgo') ? CFG.lencoMusgo : 1);
-    camY = m.y - H * CFG.alturaMao; veu = 1; veuAlvo = 0;
+    camY = m.y - H * CFG.alturaMao; veu = 1; veuAlvo = 0; parada = treme = olhar = guardado = coiote = pePousa = 0; if (Corpo.ok(quem())) Corpo.boneco('subida', quem()).t = -9;
     $('#inicio').hidden = true; $('#cume').hidden = true; $('#hud').hidden = $('#bpausa').hidden = false; hud(true);
     if (depoisDoCume) dica('');
   }
@@ -108,37 +114,42 @@ const Jogo = (() => {
     if (!toque || toque.id !== id) return; const t = toque; toque = null;
     if (cancelado) { carga = 0; return; }
     if (t.tipo === 'passar') { if (Math.abs(desliza) > 42) passar(desliza < 0 ? 1 : -1); }
-    else if (t.tipo === 'mirar' && est === 'preso') { if (carga > CFG.cargaInicio) saltar(); carga = 0; }
+    else if (t.tipo === 'mirar' && (est === 'preso' || est === 'ar' && coiote > 0)) { if (carga > CFG.cargaInicio) saltar(); carga = 0; }
   }
   function saltar() {
-    const i = forca(); m.vx = i.vx; m.vy = i.vy; origem = presa; presa = null; saiu = false; correndo = true; trava = 0; fechada = 0; ir('ar'); sobra = 0; corpo.largou = corpo.golpe = false; corpo.mortal = i.p > .9 && !salvo.calmo && Math.random() < .4 ? -i.vy : 0;
-    salvo.saltos++; if (tentativa > 0) salvo.sabeSaltar = true; Som.efeito('salto'); Som.pano(salvo.lenco, true); Lencos.impulso(6 + Math.round(i.p * 8)); corpo.dx = corpo.dy = 0; poeira(m.x, m.y, 5, corParede(-m.y / CFG.pxPorMetro, 'luz'));
+    const i = forca(), pedra = presa; m.vx = i.vx; m.vy = i.vy; origem = presa || origem; presa = null; coiote = guardado = 0; saiu = false; correndo = true; trava = 0; fechada = 0; ir('ar'); sobra = 0; corpo.largou = corpo.golpe = false; corpo.mortal = i.p > .9 && !salvo.calmo && Math.random() < .4 ? -i.vy : 0;
+    salvo.saltos++; if (tentativa > 0) salvo.sabeSaltar = true; Som.efeito('salto'); Som.pano(salvo.lenco, true); Lencos.impulso(6 + Math.round(i.p * 8)); corpo.dx = corpo.dy = 0; poeira(m.x, m.y, 4 + Math.round(i.p * 5), corParede(-m.y / CFG.pxPorMetro, 'luz')); if (pedra && i.p > .55) farelo(pedra, 3, corParede(-m.y / CFG.pxPorMetro, 'rocha'));
+    embalo(-i.vx, -i.vy, .55); if (i.p > .9 && comLenco('trovao')) pancada(2, .034);
   }
   const aoAlcance = () => { for (const h of AGARRAS) if (!h.quebrada && Math.abs(h.y - m.y) <= CFG.alcanceY && alcanca(h, m.x, m.y) && (saiu || h !== origem)) return h;
-    if (comLenco('carvao')) { const e = CFG.lencoCarvao; for (const h of AGARRAS) if (!h.quebrada && h.tipo !== 'vermelha' && Math.abs(h.y - m.y) <= CFG.alcanceY + e && Math.abs(m.x - h.x) <= h.w / 2 + CFG.alcanceX + e && (saiu || h !== origem)) return h; } return null; };
+    if (comLenco('carvao')) { const e = CFG.lencoCarvao; for (const h of AGARRAS) if (!h.quebrada && h.tipo !== 'vermelha' && Math.abs(h.y - m.y) <= CFG.alcanceY + e && Math.abs(m.x - h.x) <= h.w / 2 + CFG.alcanceX + e && (saiu || h !== origem)) return h; }
+    { const e = CFG.quina; if (saiu) for (const h of AGARRAS) if (!h.quebrada && h.tipo !== 'vermelha' && h !== origem && Math.abs(h.y - m.y) <= CFG.alcanceY && Math.abs(m.x - h.x) <= h.w / 2 + CFG.alcanceX + e) return h; } return null; };
+  function chegaLogo() { const o = { ...m }; for (let t = 0; t < CFG.toqueAntes; t += PASSO) { o.vx += Perigos.vento(mundo + t) * PASSO; passoFisica(o); for (const h of AGARRAS) if (!h.quebrada && h.tipo !== 'vermelha' && h !== origem && alcanca(h, o.x, o.y)) return true; } return false; } // vai passar por uma pedra dentro do perdão de toque?
   function derrubar(tipo, dir) { // um obstáculo soltou a mão: ainda dá para segurar de novo
-    origem = presa; presa = null; saiu = true; m.vy = toque ? -200 : -150; toque = null; carga = arraste = trava = sobra = 0; m.vx = dir * 26; // com o dedo já na tela, sobra mais tempo para tocar
-    corpo.largou = true; corpo.golpe = false; corpo.mortal = corpo.solto = 0; susto = 1; ir('ar'); lembrar('solta'); if (tipo === 'jato' || tipo === 'martelo') folhas(m.x, m.y, 4, '#d8c8b0');
+    origem = presa; presa = null; saiu = true; m.vy = toque ? -200 : -150; if (mirando()) coiote = CFG.puloDepois; else { toque = null; carga = arraste = 0; } trava = sobra = 0; m.vx = dir * 26; // com o dedo já na tela, sobra mais tempo para tocar
+    corpo.largou = true; corpo.golpe = false; corpo.mortal = corpo.solto = 0; susto = 1; ir('ar'); lembrar('solta'); pancada(tipo === 'martelo' ? 5 : 3); embalo(dir * 420, -260, 1); if (tipo === 'jato' || tipo === 'martelo') folhas(m.x, m.y, 4, '#d8c8b0');
   }
   function lembrar(k) { if (salvo.dicas.includes(k)) return; salvo.dicas.push(k); avisar(DICAS[k], 2.8); }
   function agarrar() {
-    if (trava > 0) return; const h = aoAlcance(); fechada = .16;
-    if (!h && comLenco('alvorada') && !usouAlvorada && m.vy > 0) { usouAlvorada = true; m.vy = -CFG.lencoAlvorada; m.vx *= .7; corpo.largou = false; corpo.mortal = corpo.solto = 0; saiu = true; ir('ar'); Som.efeito('salto'); agitar(24); folhas(m.x, m.y + 60, 9, '#ffc04a'); avisar('Segundo salto!', 1.2); return; }
-    if (!h) { trava = CFG.novaTentativa; Som.efeito('vazio'); return; }
-    if (h.tipo === 'vermelha') { Som.efeito('espinho'); motivo = 'espinho'; corpo.golpe = true; susto = 1; folhas(m.x, m.y, 7, '#d8402f'); cair(); return; }
+    if (trava > 0) return; const h = aoAlcance(); fechada = .16; coiote = 0;
+    if (!h && comLenco('alvorada') && !usouAlvorada && m.vy > 0 && !chegaLogo()) { pancada(2); embalo(0, 700, .6); usouAlvorada = true; m.vy = -CFG.lencoAlvorada; m.vx *= .7; corpo.largou = false; corpo.mortal = corpo.solto = 0; saiu = true; ir('ar'); Som.efeito('salto'); agitar(24); folhas(m.x, m.y + 60, 9, '#ffc04a'); avisar('Segundo salto!', 1.2); return; }
+    if (!h) { trava = CFG.novaTentativa; guardado = CFG.toqueAntes; if (!chegaLogo()) Som.efeito('vazio'); return; }
+    guardado = 0;
+    if (h.tipo === 'vermelha') { Som.efeito('espinho'); motivo = 'espinho'; corpo.golpe = true; susto = 1; folhas(m.x, m.y, 7, '#d8402f'); pancada(6, CFG.parada * 1.3); embalo(-m.vx * .6, 500, 1); cair(); return; }
     if (h.tipo === 'verde') segura = h; presa = h; const vx = m.vx, vy = m.vy; corpo.dx = m.x; corpo.dy = m.y; m.x = pontoDaMao(h, m.x); m.y = h.y; corpo.dx -= m.x; corpo.dy -= m.y; m.vx = m.vy = 0; carga = 0; toque = null;
-    corpo.vth = grampo(vx * .006, -2.2, 2.2); corpo.vest = grampo(Math.abs(vy) * .5, 60, 240); corpo.pegou = true;
+    corpo.vth = grampo(vx * CFG.balancoPega, -CFG.balancoMax, CFG.balancoMax); corpo.vest = grampo(Math.abs(vy) * .5, 60, 240); corpo.pegou = true; embalo(vx, vy, 1);
+    const forte = Math.hypot(vx, vy); pePousa = .2; poeira(m.x, h.y + 4, 2 + Math.round(forte / 160), corParede(-m.y / CFG.pxPorMetro, 'luz')); if (vy > 430) pancada(1.6, 0);
     salvo.sabeAgarrar = true; dica('');
     if (h === ULTIMA) { vencer(); return; }
     ir('preso');
-    if (h.tipo === 'verde') { Som.efeito('verde'); folhas(m.x, m.y, 7, '#8cc63a'); }
+    if (h.tipo === 'verde') { Som.efeito('verde'); folhas(m.x, m.y, 4 + Math.round(forte / 110), '#8cc63a'); }
     else { Som.efeito('amarela'); farelo(h, 5); gasto = trincas = 0; if (!salvo.viuAmarela) { salvo.viuAmarela = true; avisar('Ela vai quebrar: pule logo', 2.4); } }
     Perigos.agarrou(h); if (est !== 'preso') return;
     const s = setorDe(h.m); setorMax = Math.max(setorMax, s); if (s > setorVisto) { setorVisto = s; frase(s, CFG.tempoFrase); }
   }
   function cair() {
     const alt = grampo(Math.round(-m.y / CFG.pxPorMetro), 0, 999), topo = Math.max(alt, presa ? Math.round(presa.m) : 0, origem ? Math.round(origem.m) : 0);
-    toque = null; carga = 0; presa = null; dica(''); susto = 1; topoGanho = Math.max(topoGanho, topo);
+    toque = null; carga = coiote = guardado = 0; presa = null; dica(''); susto = 1; topoGanho = Math.max(topoGanho, topo);
     if (salvo.fruta && !usouFruta && segura) { salvo.fruta = 0; usouFruta = comFruta = true; salvar(); ir('resgate'); Som.efeito('fruta'); veuAlvo = 1; motivo = ''; return; }
     ir('queda'); salvo.quedas++; ultimaDur = tentativa; const g = rende(Math.floor(topoGanho / 100) * 10); if (g) ganhar(g);
     quemChegou(() => salvo.recorde = Math.max(salvo.recorde, FASE * 1000 + topoGanho)); if (completa()) { base += crono; salvo.corrida = { f: FASE, t: base, fr: comFruta }; } salvar();
@@ -148,7 +159,7 @@ const Jogo = (() => {
     presa = segura; origem = null; saiu = true; m.x = presa.x; m.y = presa.y; m.vx = m.vy = 0; Object.assign(corpo, { th: 0, vth: 1.4, est: 0, vest: 0, gira: 0, dx: 0, dy: 0, pegou: true }); trava = sobra = gasto = trincas = 0; camY = m.y - H * CFG.alturaMao; if (nevoa !== null) nevoa = m.y + CFG.nevoaDistIni * CFG.pxPorMetro; veuAlvo = 0; ir('preso'); Som.efeito('verde'); recado('Fruta garagista', RESGATE[Math.random() * RESGATE.length | 0], 3); hud(true);
   }
   function vencer() {
-    correndo = false; nevoa = null; const F = salvo.fases[FASE], novo = !F.t || crono < F.t, primeira = !F.feita, med = CFG.medalhas[FASE].filter(x => crono <= x).length, l = [], d = salvo.desafio; let g = 100 + (primeira ? 150 : 0);
+    correndo = false; nevoa = null; corpo.f = 1; const F = salvo.fases[FASE], novo = !F.t || crono < F.t, primeira = !F.feita, med = CFG.medalhas[FASE].filter(x => crono <= x).length, l = [], d = salvo.desafio; let g = 100 + (primeira ? 150 : 0);
     for (let k = F.med; k < med; k++) g += MEDALHAS[k].premio; F.med = Math.max(F.med, med); F.feita = true; if (novo) { F.t = crono; F.fr = usouFruta; F.l = salvo.lenco; } g = rende(g); ganhar(g);
     l.push(`<em>${relogio(crono)}${usouFruta ? FRUTINHA : ''}${selo(salvo.lenco)}</em> ${novo ? 'Melhor tempo' : `Melhor: ${relogio(F.t)}${selo(F.l)}`}`); if (med) l.push(`<b>${MEDALHAS[med - 1].nome}</b> ${MEDALHAS[med - 1].texto}`); l.push(`<b>+${g} de Prestígio</b>`);
     let total = null; if (completa()) { base += crono; if (FASE < 6) { salvo.corrida = { f: FASE + 1, t: base, fr: comFruta }; l.push(`Subida completa: ${relogio(base)}`); } else { total = base; const a = salvo.completa; if (!a || base < a.t) salvo.completa = { t: base, fr: comFruta, l: salvo.lenco }; salvo.corrida = null; l.push(`<b>Subida completa: ${relogio(base)}</b>`); } crono = 0; }
@@ -165,10 +176,15 @@ const Jogo = (() => {
   const n_ = n => salvo.calmo ? Math.ceil(n / 3) : n, rr = (a, b) => a + Math.random() * (b - a);
   function poeira(x, y, n, cor) { for (let i = 0; i < n_(n); i++) solta(x + rr(-8, 8), y, rr(-30, 30), rr(10, 60), 90, .6, rr(2, 5), cor, 2); }
   function folhas(x, y, n, cor) { for (let i = 0; i < n_(n); i++) solta(x + rr(-16, 16), y, rr(-60, 60), rr(-90, 10), 260, rr(.6, 1.1), rr(3, 5), cor, 1); }
-  function farelo(h, n) { for (let i = 0; i < n_(n); i++) solta(h.x + rr(-h.w / 2, h.w / 2), h.y + rr(8, 26), rr(-20, 20), rr(0, 40), 600, 1.2, rr(2, 5), Math.random() < .5 ? '#eba62c' : '#a5611a'); }
+  function farelo(h, n, cor) { for (let i = 0; i < n_(n); i++) solta(h.x + rr(-h.w / 2, h.w / 2), h.y + rr(8, 26), rr(-20, 20), rr(0, 40), 600, 1.2, rr(2, cor ? 3.4 : 5), cor || (Math.random() < .5 ? '#eba62c' : '#a5611a')); }
 
   // ---- Simulação ----
   function atualizar(dt) {
+    if (parada > 0) { parada -= dt; return; } // congelada curta: a pancada pesa
+    treme *= Math.exp(-dt * 9); if (coiote > 0 && (coiote -= dt) <= 0) { toque = null; carga = arraste = 0; }
+    { const [cima, baixo] = CFG.camOlha, alvo = salvo.calmo ? 0 : est === 'ar' ? grampo(m.vy * .075, -cima, baixo) : est === 'queda' ? baixo : est === 'preso' ? -cima * .8 * corpo.carga : 0; olhar += (alvo - olhar) * Math.min(1, dt * 4.5); }
+    if (pePousa > 0 && (pePousa -= dt) <= 0 && est === 'preso') poeira(m.x + Math.sin(-corpo.th) * 110, m.y + 118, 3, corParede(-m.y / CFG.pxPorMetro, 'luz')); // os pés encostam na parede
+    if (est === 'ar' && !salvo.calmo && (tTrilha -= dt) <= 0 && Math.hypot(m.vx, m.vy) > CFG.trilha) { tTrilha = .035; const v = Math.hypot(m.vx, m.vy); solta(m.x - m.vx / v * 60 + rr(-22, 22), m.y - m.vy / v * 60 + rr(-14, 14), m.vx * .12, m.vy * .12, 0, .34, rr(1.4, 2.6), '#fff6e0', 3); parts.at(-1).a = Math.atan2(m.vy, m.vx); }
     agora += dt; tEst += dt; Lencos.passo(dt, salvo.calmo, est === 'ar' || est === 'queda' ? Math.hypot(m.vx, m.vy) : 0); if (est !== 'abertura' && est !== 'espera' && (tPano -= dt) < 0) agitar(9); raio = Math.max(0, raio - dt * 1.7); fechada -= dt;
     corpo.dx *= 1 - Math.min(1, dt * 16); corpo.dy *= 1 - Math.min(1, dt * 16); veu += grampo(veuAlvo - veu, -dt * 2.4, dt * 2.6); corpo.fv += (corpo.f - corpo.fv) * Math.min(1, dt * 16);
     if (tFrase > 0 && (tFrase -= dt) <= 0) $('#frase').classList.remove('on');
@@ -187,27 +203,30 @@ const Jogo = (() => {
     if (est === 'preso') {
       if (toque?.id === 'k') carga += dt;
       const p = carga > CFG.cargaInicio ? forca().p : 0, incl = carga > CFG.cargaInicio ? -forca().a * .16 : 0; corpo.carga += (p - corpo.carga) * Math.min(1, dt * 14);
-      corpo.vth += (-(corpo.th - incl) * 34 - corpo.vth * 3.6) * dt; corpo.th += corpo.vth * dt; corpo.vest += (-corpo.est * 190 - corpo.vest * 15) * dt; corpo.est += corpo.vest * dt;
+      corpo.vth += (-(corpo.th - incl) * CFG.balancoMola - corpo.vth * CFG.balancoAtrito) * dt; corpo.th += corpo.vth * dt; corpo.vest += (-corpo.est * CFG.amorteceMola - corpo.vest * CFG.amorteceAtrito) * dt; corpo.est += corpo.vest * dt;
       if (est === 'preso') { susto = Math.max(0, susto - dt * 3); if (!salvo.sabeSaltar || !salvo.sabeAgarrar) dica(tEst > .3 ? toque?.puxou ? 'Solte quando a pedra acender' : 'Puxe o dedo para baixo' : ''); }
       if (presa.tipo === 'amarela') { // racha em três avisos, quebra e larga o macaco no ar: ainda dá para agarrar outra
         gasto += dt; const n = Math.floor(gasto / tempoAmarela * 4); if (n > trincas && n < 4) { trincas = n; Som.efeito('racha'); farelo(presa, 3 + n * 2); susto = n > 1 ? .9 : susto; }
-        if (gasto >= tempoAmarela) { Som.efeito('rompe'); farelo(presa, 22); presa.quebrada = true; presa.volta = CFG.tempoVolta; origem = presa; presa = null; saiu = true; toque = null; carga = 0; trava = 0; sobra = 0; m.vx = 0; m.vy = 40; corpo.largou = true; corpo.golpe = false; corpo.mortal = 0; ir('ar'); }
+        if (gasto >= tempoAmarela) { Som.efeito('rompe'); farelo(presa, 22); presa.quebrada = true; presa.volta = CFG.tempoVolta; if (mirando()) coiote = CFG.puloDepois; else { toque = null; carga = 0; } m.vx = grampo((xEm(presa, mundo) - xEm(presa, mundo - .02)) / .02 + corpo.vth * -28, -70, 70); m.vy = 40; origem = presa; presa = null; saiu = true; trava = 0; sobra = 0; pancada(2.5, 0); // leva o embalo do balanço e da pedra
+          corpo.largou = true; corpo.golpe = false; corpo.mortal = 0; ir('ar'); }
       }
     }
     if (est === 'ar') {
-      trava -= dt; sobra += dt; while (sobra >= PASSO) { sobra -= PASSO; m.vx += Perigos.vento(mundo) * PASSO; passoFisica(m); if (!saiu && !alcanca(origem, m.x, m.y)) saiu = true; }
-      const incl = m.vy < 0 ? corpo.f * grampo((Math.atan2(Math.abs(m.vx), -m.vy) - .62) * .8, -.45, .3) * Math.min(1, -m.vy / 260) : 0; corpo.th += (incl - corpo.th) * Math.min(1, dt * 9); corpo.est += ((m.vy < 0 ? -9 : 2) - corpo.est) * Math.min(1, dt * 8); corpo.carga = 0; corpo.vth = 0; corpo.vest = 0;
+      trava -= dt; sobra += dt; while (sobra >= PASSO) { sobra -= PASSO; m.vx += Perigos.vento(mundo) * PASSO; passoFisica(m); if (!saiu && !alcanca(origem, m.x, m.y)) saiu = true;
+        if (guardado > 0 && (guardado -= PASSO) > 0) { const h = aoAlcance(); if (h && h.tipo !== 'vermelha') { trava = 0; agarrar(); break; } } }
+      if (est !== 'ar') return;
+      const incl = m.vy < 0 ? corpo.f * grampo((Math.atan2(Math.abs(m.vx), -m.vy) - .62) * .8, -.45, .3) * Math.min(1, -m.vy / 260) : 0; corpo.th += (incl - corpo.th) * Math.min(1, dt * 9); corpo.est += (grampo(Math.abs(m.vy) * CFG.estica, 0, CFG.esticaMax) - corpo.est) * Math.min(1, dt * 11); corpo.carga = 0; corpo.vth = 0; corpo.vest = 0;
       if (!salvo.sabeAgarrar) dica('Toque ao passar pela pedra');
       if (m.y > camY + H + 30 || m.y > 84) cair();
     }
     if (jogando) subirNevoa(dt);
     if (est === 'queda') {
-      m.vy += CFG.gravidade * dt; m.vx *= 1 - dt * 1.2; m.x = grampo(m.x + m.vx * dt, 20, W - 20); m.y += m.vy * dt; corpo.gira += dt * (salvo.calmo ? 0 : 1.5) * corpo.f; corpo.th *= 1 - Math.min(1, dt * 5);
+      m.vy += CFG.gravidade * CFG.gravidadeQueda * dt; m.vx *= 1 - dt * 1.2; m.x = grampo(m.x + m.vx * dt, 20, W - 20); m.y += m.vy * dt; corpo.gira += dt * (salvo.calmo ? 0 : 1.5) * corpo.f; corpo.th *= 1 - Math.min(1, dt * 5);
       if (m.y > 60) { m.y = 60; m.vy = 0; } if (tEst > CFG.tempoQueda - .42) veuAlvo = 1; if (tEst >= CFG.tempoQueda) fogueira();
     }
     if (est === 'cume') atualizarCume(dt);
     // Câmera: acompanha a subida e espera na descida
-    if (est !== 'fogueira' && est !== 'abertura') { let a = m.y - H * CFG.alturaMao; if (est === 'cume') a = TOPO - pePlato; if (est === 'preso' || est === 'cume') camY += (a - camY) * Math.min(1, dt * (est === 'cume' ? 1.6 : 4.5)); else if (est === 'ar' && a < camY) camY += (a - camY) * Math.min(1, dt * 5.5); }
+    if (est !== 'fogueira' && est !== 'abertura') { let a = m.y - H * CFG.alturaMao; if (est === 'cume') a = TOPO - pePlato; if (est === 'preso' || est === 'cume') camY += (a - camY) * Math.min(1, dt * (est === 'cume' ? 1.6 : CFG.camPreso)); else if (est === 'ar' && a < camY) camY += (a - camY) * Math.min(1, dt * CFG.camAr); }
     if (est === 'preso' || est === 'ar') hud();
     const lar = est === 'fogueira' || est === 'abertura' || est === 'espera', alt = lar ? 0 : grampo(-(camY + H * CFG.alturaMao) / CFG.pxPorMetro, 0, 999.9);
     Som.setor(alt / 100 | 0); Som.ambiente({ pos: alt / 100, fogueira: lar ? 1 : 0, quieto: est === 'cume' && FASE === 6 && tempoCume > 7 && tempoCume < 10 ? 1 : 0, queda: est === 'queda' ? Math.min(1, .25 + tEst / .9) : 0 }, dt);
@@ -218,7 +237,7 @@ const Jogo = (() => {
     if (nevoa === null) { if (est === 'preso' && presa.m >= CFG.nevoaInicio + (E ? CFG.lencoEstacao[0] : 0)) { nevoa = m.y + CFG.nevoaDistIni * P; Som.efeito('nevoa'); if (!salvo.viuNevoa) { salvo.viuNevoa = true; avisar('A névoa está subindo', 3); } } return; }
     const rep = est === 'preso' && presa.rota && presa.m === CFG.descanso; if (rep && !descansando) avisar('Descanso: a névoa espera', 2.6); descansando = rep; if (rep) return;
     nevoa -= lerp(CFG.nevoaVelMin, CFG.nevoaVelMax, k) * (E ? CFG.lencoEstacao[1] : 1) * P * dt; const longe = maq ? CFG.maquinaDist : lerp(CFG.nevoaDistIni, CFG.nevoaDistFim, k); if (nevoa > m.y + longe * P) nevoa = maq ? Math.max(m.y + longe * P, nevoa - 60 * dt) : m.y + longe * P;
-    if (maq && !maquina) { Som.efeito('maquina'); lembrar('maquina'); } if (maq) maquina = Math.min(1, maquina + dt / 1.2);
+    if (maq && !maquina) { pancada(4, 0); Som.efeito('maquina'); lembrar('maquina'); } if (maq) maquina = Math.min(1, maquina + dt / 1.2);
     if (nevoa < m.y + 26 && (est === 'preso' || est === 'ar')) { motivo = 'nevoa'; Som.efeito('nevoa'); cair(); }
   }
   let maquina = 0; // 0 a 1: quanto a máquina do Encarregado já apareceu
@@ -289,8 +308,11 @@ const Jogo = (() => {
     c.save(); c.globalAlpha = a * .92; for (let k = 0; k < 5; k++) { const x = (k * 130 + agora * (salvo.calmo ? 2 : 7) * (1 + k % 2 * .5)) % 640 - 260; c.drawImage(nuv, x, H - 92 + (k % 2) * 24, 300, 130); } c.restore(); }
 
   // ---- Quadro ----
-  function desenhar() {
-    Lencos.abrir(c, S, est === 'fogueira' || est === 'abertura' || est === 'espera' ? 0 : camY); c.setTransform(S, 0, 0, S, 0, 0); c.globalAlpha = 1; c.lineJoin = c.lineCap = 'round';
+  function desenhar() { // o adiantamento e o tremor da câmera só existem no desenho: a física não sabe deles
+    const cam = camY; if (est !== 'fogueira' && est !== 'abertura' && est !== 'espera') camY += olhar + Math.sin(agora * 83) * treme; desenharQuadro(treme > .1 ? Math.sin(agora * 61 + 1) * treme * .6 : 0); camY = cam;
+  }
+  function desenharQuadro(lado) {
+    Lencos.abrir(c, S, est === 'fogueira' || est === 'abertura' || est === 'espera' ? 0 : camY); c.setTransform(S, 0, 0, S, lado * S, 0); c.globalAlpha = 1; c.lineJoin = c.lineCap = 'round';
     if (est === 'fogueira' || est === 'abertura' || est === 'espera') desenharFogueira(); else desenharParede();
     Lencos.particulas(c);
     if (veu > .002) { c.fillStyle = `rgba(244,222,205,${grampo(veu, 0, 1)})`; c.fillRect(0, 0, W, H); }
@@ -321,6 +343,7 @@ const Jogo = (() => {
     um(j, X + lerp(-110, 124, u) * k, chaoY - Math.abs(Math.sin(u * Math.PI * 3)) * 46 * (1 - u * .5) * k, 1, 1, u >= 1);
     const esc = 1 - s(2.2, 4); if (esc > 0) { c.fillStyle = `rgba(30,16,44,${esc * .5})`; c.fillRect(0, 0, W, H); } // a montanha aparece quando ele respira
   }
+  function particulas(atras) { for (const p of parts) { if (p.tipo >= 2 !== atras) continue; const a = 1 - p.t / p.vida; c.save(); c.translate(p.x, p.y); c.globalAlpha = Math.min(1, a * 2); if (p.tipo === 2) { c.globalAlpha = a * .5; elipse(c, 0, 0, p.r * (2 - a), p.r * (2 - a)); pinta(c, p.cor); } else if (p.tipo === 3) { c.globalAlpha = a * .34; c.rotate(p.a); elipse(c, 0, 0, p.r * (5 + a * 9), p.r * .55 * a); pinta(c, p.cor); } else { c.rotate(p.a + p.t * 6); if (p.tipo === 1) { elipse(c, 0, 0, p.r * 1.3, p.r * .6); pinta(c, p.cor, 1.2); } else { poli(c, [[-p.r, 0], [0, -p.r], [p.r, .3 * p.r], [0, p.r]]); pinta(c, p.cor, 1.6); } } c.restore(); } }
   function desenharParede() {
     const alt = grampo(-(camY + H * CFG.alturaMao) / CFG.pxPorMetro, 0, 999.9), i = setorDe(alt), fr = alt % 100, mix = i < 9 ? grampo((fr - 90) / 10, 0, 1) : 0, sobe = salvo.calmo ? .5 : 1;
     const fundo = (j, a, u) => { const top = -170 * (.5 + (.5 - u) * sobe); c.globalAlpha = a; c.drawImage(pCen(j), 0, top, W, HB()); c.globalAlpha = 1; climaFundo(j, a, top); };
@@ -340,9 +363,10 @@ const Jogo = (() => {
       if (h === presa && trincas && h.tipo === 'amarela' && !h.arte) { const r = semente(h.id); c.strokeStyle = '#3b1608'; c.lineWidth = 2.6; c.beginPath(); for (let k = 0; k < trincas * 3; k++) { let a = h.x + tr + (r() - .5) * h.w * .8, b = h.y - 5; c.moveTo(a, b); for (let q = 0; q < 3; q++) c.lineTo(a += (r() - .5) * 13, b += 9); } c.stroke(); } }
     if (camY + H > CHAO - 60) { if (!chao || chao.falta) chao = fazerChao(); c.drawImage(chao, 0, CHAO - 60, W, 420); }
     if (mira) desenharMira(mira);
+    particulas(true); // poeira e rastro ficam atrás dele
     if (est === 'cume') FASE === 6 ? macacoFinal() : macacoCume(); else if (est !== 'resgate' || veu < .9) desenharMacaco(perto);
     if (est !== 'cume') { Perigos.mao(c); Perigos.frente(c, camY, camY + H); }
-    for (const p of parts) { const a = 1 - p.t / p.vida; c.save(); c.translate(p.x, p.y); c.globalAlpha = Math.min(1, a * 2); if (p.tipo === 2) { c.globalAlpha = a * .5; elipse(c, 0, 0, p.r * (2 - a), p.r * (2 - a)); pinta(c, p.cor); } else { c.rotate(p.a + p.t * 6); if (p.tipo === 1) { elipse(c, 0, 0, p.r * 1.3, p.r * .6); pinta(c, p.cor, 1.2); } else { poli(c, [[-p.r, 0], [0, -p.r], [p.r, .3 * p.r], [0, p.r]]); pinta(c, p.cor, 1.6); } } c.restore(); }
+    particulas(false);
     c.restore();
     if (est === 'preso' && toque?.puxou) desenharPuxada();
     desenharNevoa(); if (est === 'preso' || est === 'ar') Perigos.ar(c, W, H);
@@ -396,7 +420,20 @@ const Jogo = (() => {
     if (est === 'queda' && corpo.golpe && tEst < .6) return ATINGIDO;
     return -1;
   }
+  // Corpo em movimento: a mesma pessoa da pedra ao platô, sem trocar de desenho de repente
+  const eu = () => { const b = Corpo.boneco('subida', quem()); b.peito = b.P[Gestos.ALCANCE].raiz; return b; };
+  function corpoNaPedra() {
+    const b = eu(), [px, py] = b.peito, f = Math.abs(corpo.fv) < .15 ? .15 * (Math.sign(corpo.fv) || 1) : corpo.fv, nova = est === 'cume' ? -1 : poseNova(corpo.carga), chega = chegouRepetindo ? .3 : .45, e = grampo(corpo.est, -14, 26), queda = est === 'queda'; let y = 0;
+    if (nova === VENTO) corpo.f = -Math.sign(Perigos.vento(mundo)) || 1; if (est === 'chegada') y = 150 * (1 - grampo(tEst / chega, 0, 1)) ** 2;
+    if (est === 'ar') { if (tEst < .2) corpo.solto = 0; else if (m.vy > 0 && origem && m.y > origem.y + 70) corpo.solto ||= tEst; }
+    const tr = est === 'preso' && presa?.tipo === 'amarela' && trincas ? Math.sin(agora * 60) * trincas * .6 : 0, mortal = nova === MORTAL ? TAU * grampo((tEst - .17) / ((corpo.mortal - 130) / CFG.gravidade - .17), 0, 1) : 0, gira = corpo.th * (est === 'ar' ? 1 : .8) + (queda ? corpo.gira * 1.5 : 0);
+    c.save(); c.translate(m.x + corpo.dx + tr, m.y + corpo.dy + y); if (queda) c.translate(px * ESC_M * f, py * ESC_M); c.rotate(gira); if (queda) c.translate(-px * ESC_M * f, -py * ESC_M);
+    c.scale(ESC_M * f * (1 - e * .004), ESC_M * (1 + e * .006)); if (mortal) { c.translate(px, py); c.rotate(mortal); c.translate(-px, -py); }
+    b.lugar('pedra', m.x, m.y, ESC_M, f); Gestos.escalada(b, { est, tEst, m, corpo, presa, p: est === 'preso' ? corpo.carga : 0, nova, solto: corpo.solto, perto: est === 'ar' && aoAlcance(), calmo: salvo.calmo, giro: gira * Math.sign(f), chega, susto, toque }, agora); b.ate(agora); b.desenha(c, pano()); c.restore();
+  }
+  function corpoNoChao(x, y, i, t) { const b = eu(), f = Math.abs(corpo.fv) < .15 ? .15 : corpo.fv; c.save(); c.translate(x, y); c.scale(ESC_M * f, ESC_M); b.lugar('chao', x, y, ESC_M, f); Gestos.topo(b, quem(), i, t, salvo.calmo); b.ate(agora); b.desenha(c, pano()); c.restore(); }
   function desenharMacaco() {
+    if (Corpo.ok(quem())) return corpoNaPedra();
     const id = quem(), f = Math.abs(corpo.fv) < .15 ? .15 * (Math.sign(corpo.fv) || 1) : corpo.fv, q = quadroDe(corpo.carga); let y = 0;
     if (est === 'chegada') { const k = grampo(tEst / (chegouRepetindo ? .3 : .45), 0, 1); y = 150 * (1 - k) ** 2; } // sobe num salto até a primeira pedra
     if (est === 'queda' && corpo.antes >= 0 && corpo.antes < 26) { const a = peitoDe(id, corpo.antes), b = peitoDe(id, q); corpo.dx += (a[0] - b[0]) * f; corpo.dy += a[1] - b[1]; } corpo.antes = q; // o corpo não pula na troca de pose
@@ -422,11 +459,12 @@ const Jogo = (() => {
   }
   const desenharPedraFim = q => { if (q.y > TOPO + 800) return; c.save(); c.translate(q.x, q.y); c.rotate(q.a); elipse(c, 0, 0, 40, 32); c.save(); c.clip(); peca(c, 'pedra', -44, -34, 88, 74); c.restore(); c.strokeStyle = '#2a1a26'; c.lineWidth = 2.6; c.stroke(); c.restore(); };
   const comemora = () => tempoCume > 13 || FASE < 6 && tempoCume % 7 > 4.4;
-  function noPlato(x, y, f, e = 1) { if (temPose(quem())) { const s = Math.sin(agora * 1.8) * .01; c.save(); c.translate(x, y); sombraPe(c, 52); if (quem() === 'monge' && est === 'cume' && comemora()) c.translate(0, Math.sin(agora * 2) * 3); c.scale(f, e + s); pose(c, quem(), est === 'cume' && comemora() ? GRITA : ORGULHO, ESC_M * .96, pano()); c.restore(); return; } c.save(); c.translate(x, y); sombraPe(c, 52 * e); if (quem() === 'monge') c.translate(0, -7 + Math.sin(agora * 2) * 2); c.scale(f * (VIRADO[quem()] ? -1 : 1), 1); if (!macacoPerto(c, quem(), agora, 112 * e, pano())) macaco(c, quem(), (agora * 6 | 0) % 8, pano()); c.restore(); }
-  function saltinho(k, x0, y0, x1, y1, f) { c.save(); c.translate(lerp(x0, x1, k), lerp(y0, y1, k) - Math.sin(k * Math.PI) * 52 - 126 * k); figura(k < .2 ? 18 : k < .5 ? 19 : 22 + (k * 6 | 0) % 4, f); c.restore(); }
+  function noPlato(x, y, f, e = 1) { if (Corpo.ok(quem())) { corpo.f = f; c.save(); c.translate(x, y); sombraPe(c, 52); c.restore(); return corpoNoChao(x, y - (quem() === 'monge' && comemora() ? 3 + Math.sin(agora * 2) * 3 : 0), est === 'cume' && comemora() ? GRITA : ORGULHO, agora); } if (temPose(quem())) { const s = Math.sin(agora * 1.8) * .01; c.save(); c.translate(x, y); sombraPe(c, 52); if (quem() === 'monge' && est === 'cume' && comemora()) c.translate(0, Math.sin(agora * 2) * 3); c.scale(f, e + s); pose(c, quem(), est === 'cume' && comemora() ? GRITA : ORGULHO, ESC_M * .96, pano()); c.restore(); return; } c.save(); c.translate(x, y); sombraPe(c, 52 * e); if (quem() === 'monge') c.translate(0, -7 + Math.sin(agora * 2) * 2); c.scale(f * (VIRADO[quem()] ? -1 : 1), 1); if (!macacoPerto(c, quem(), agora, 112 * e, pano())) macaco(c, quem(), (agora * 6 | 0) % 8, pano()); c.restore(); }
+  function saltinho(k, x0, y0, x1, y1, f) { if (Corpo.ok(quem())) { const b = eu(), x = lerp(x0, x1, k), y = lerp(y0, y1, k) - Math.sin(k * Math.PI) * 52 - 126 * k; b.zera(); b.prende = 1; b.alvo = [[k < .4 ? Gestos.SALTO : Gestos.ALCANCE, 1]]; b.pressa = 1.3; c.save(); c.translate(x, y); c.scale(ESC_M * corpo.fv, ESC_M); b.lugar('pedra', x, y, ESC_M, corpo.fv); b.ate(agora); b.desenha(c, pano()); c.restore(); return; } c.save(); c.translate(lerp(x0, x1, k), lerp(y0, y1, k) - Math.sin(k * Math.PI) * 52 - 126 * k); figura(k < .2 ? 18 : k < .5 ? 19 : 22 + (k * 6 | 0) % 4, f); c.restore(); }
   const CHEGANDO = [[.7, PUXA], [1.1, APOIA], [1.55, LEVANTA], [2, ORGULHO], [2.35, BATE], [4.4, GRITA]], CHEGANDO2 = [[.7, PUXA], [1.1, APOIA], [1.55, LEVANTA], [1.9, ORGULHO], [2.8, BATE], [4.4, GRITA]]; // sobe na borda, levanta e comemora; só o Garagista bate o pé rápido e treme no grito
   function macacoSobeNoTopo(t) {
     const G = quem() === 'garagista', i = naLista(G ? CHEGANDO : CHEGANDO2, t), y = TOPO + 8, k = grampo((t - 1.1) / .8, 0, 1), sai = i === PUXA ? grampo((t - .3) / .4, 0, 1) * 10 : 0, g = G && i === GRITA ? Math.sin(t * 38) * (salvo.calmo ? 0 : 1.1) * Math.max(0, 3.4 - t) : 0, p = G && i === BATE ? Math.sin(grampo((t - 2) / .35, 0, 1) * Math.PI) * 7 : quem() === 'monge' && i === GRITA ? 4 + Math.sin(t * 2.4) * 3 : 0;
+    if (Corpo.ok(quem())) { const x = lerp(m.x, 210, k * k * (3 - 2 * k)); if (i !== PUXA) { c.save(); c.translate(x, y); sombraPe(c, 52); c.restore(); } return corpoNoChao(x + g, y - sai - (G ? 0 : p), i, t); }
     c.save(); c.translate(lerp(m.x, 210, k * k * (3 - 2 * k)) + g, y - sai - p); if (i !== PUXA) sombraPe(c, 52); const s = Math.sin(t * 9) * .008; c.scale(1, 1 + s); pose(c, quem(), i, ESC_M * .96, pano()); c.restore();
   }
   function macacoCume() { if (temPose(quem()) && tempoCume >= .3 && tempoCume < 4.4) return macacoSobeNoTopo(tempoCume); const t = tempoCume, k = grampo((t - .3) / .7, 0, 1), x = 210; if (t < .3) return desenharMacaco(); if (k < 1) return saltinho(k, m.x, m.y, x, TOPO + 8, x > m.x ? 1 : -1); noPlato(x, TOPO + 8, 1, 1 + .1 * Math.max(0, .3 - (t - 1)) * Math.sin(t * 30)); }
@@ -466,7 +504,7 @@ const Jogo = (() => {
     icones = [...document.querySelectorAll('[data-r]')].map(k => [k, k.getContext('2d'), k.dataset.r]);
     retrato = [$('#previa').getContext('2d'), quem(), 430]; $('#pcorpo').scrollTop = rolar;
   }
-  function desenharRetrato() { const [x, id, alt] = retrato, w = x.canvas.width, h = x.canvas.height; Lencos.abrir(x, 1); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.translate(w * (.5 + (APOIO[id][1] - .5) * (VIRADO[id] ? -1 : 1) * alt / 480 * CELG / w), h * .94); sombraPe(x, w * .34, .3); x.scale(VIRADO[id] ? -1 : 1, 1); if (alt < 500 && temPose(id)) { x.translate(52, 0); x.scale(1, 1 + Math.sin(agora * 1.7) * .011); pose(x, id, OLHA, 1.12, pano()); } else macacoPerto(x, id, agora, alt, pano()); Lencos.particulas(x);
+  function desenharRetrato() { const [x, id, alt] = retrato, w = x.canvas.width, h = x.canvas.height; Lencos.abrir(x, 1); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.translate(w * (.5 + (APOIO[id][1] - .5) * (VIRADO[id] ? -1 : 1) * alt / 480 * CELG / w), h * .94); sombraPe(x, w * .34, .3); x.scale(VIRADO[id] ? -1 : 1, 1); if (alt < 500 && Corpo.ok(id)) { const b = Corpo.boneco('retrato', id); x.translate(52, 0); x.scale(1.12, 1.12); Gestos.descanso(b, id, OLHA, agora, salvo.calmo); b.ate(agora); b.desenha(x, pano()); } else if (alt < 500 && temPose(id)) { x.translate(52, 0); x.scale(1, 1 + Math.sin(agora * 1.7) * .011); pose(x, id, OLHA, 1.12, pano()); } else macacoPerto(x, id, agora, alt, pano()); Lencos.particulas(x);
     const v = icones.length && $('#pcorpo').getBoundingClientRect(); for (const [k, q, l] of icones) { const r = k.getBoundingClientRect(); if (r.bottom > v.top && r.top < v.bottom) Lencos.icone(q, l, k.width); } } // só os que aparecem na tela
   function ajustes() {
     painel('Ajustes', `<div class="ops">${OPS}</div><h3>Como jogar</h3><p><b>Pular:</b> puxe o dedo para baixo e solte, como um estilingue. Quanto mais puxar, mais longe ele vai. Puxou para a esquerda, ele salta para a direita. Para cancelar, volte o dedo ao começo e solte.</p><p><b>Agarrar:</b> no ar, toque quando o macaco passar pela pedra. Na mira, as pedras que ele alcança ficam acesas.</p><p><b>Verde</b> segura sempre. <b>Amarela</b> quebra em pouco tempo e depois nasce de novo. <b>Vermelha</b> tem espinho.</p><p><b>Obstáculos:</b> da fase 2 em diante, algumas pedras têm surpresa. Se a mão soltar, toque logo para segurar de novo. Na fase 5, o vento empurra o salto e o risco de giz já mostra o desvio.</p><p><b>Névoa:</b> começa a subir aos 100 m de cada fase e espera na pedra dos 500 m.</p>
@@ -501,7 +539,7 @@ const Jogo = (() => {
     cv.width = Math.round(lw * S / e); cv.height = Math.round(h * S / e); S = cv.width / W; limparCaches(); medirFogueira(); if (est !== 'fogueira' && est !== 'abertura') camY = m.y - H * CFG.alturaMao;
   }
   let antes = 0, manual = false;
-  function laco(t) { const dt = Math.min(.05, (t - antes) / 1000 || 0); antes = t; if (!manual) { if (!pausado) atualizar(dt); else Lencos.passo(0, salvo.calmo); desenhar(); if (retrato) desenharRetrato(); } requestAnimationFrame(laco); }
+  function laco(t) { const dt = Math.min(.05, (t - antes) / 1000 || 0); antes = t; Corpo.ritmo(dt); if (!manual) { if (!pausado) atualizar(dt); else Lencos.passo(0, salvo.calmo); desenhar(); if (retrato) desenharRetrato(); } requestAnimationFrame(laco); }
   const px = e => (e.clientX - palco.getBoundingClientRect().left) * W / palco.clientWidth, py = e => (e.clientY - palco.getBoundingClientRect().top) * W / palco.clientWidth, botao = e => e.target.closest?.('button,#pausa,#painel,#cartao');
   addEventListener('pointerdown', e => { if (botao(e) || (e.pointerType === 'mouse' && e.button)) return; e.preventDefault(); Som.iniciar(); baixar(px(e), e.pointerId, py(e)); }, { passive: false });
   addEventListener('pointermove', e => mover(px(e), e.pointerId, py(e)));
@@ -521,7 +559,7 @@ const Jogo = (() => {
   { const d = /^([0-7])\.(\d{3,7})\.([a-z]+)$/.exec(new URLSearchParams(location.search).get('desafio') || ''); if (d) { salvo.desafio = { f: +d[1], t: d[2] / 10, q: MACACOS.some(m => m.id === d[3]) ? d[3] : 'garagista' }; if (d[1] === '7') salvo.modo = 'completa'; else if (d[1] === '0' || salvo.fases[d[1] - 1].feita) { salvo.modo = 'fase'; salvo.fase = +d[1]; } salvar(); try { history.replaceState(null, '', location.pathname); } catch (e) {} } }
   Perigos.ligar({ get m() { return m; }, get est() { return est; }, get presa() { return presa; }, get tEst() { return tEst; }, get mundo() { return mundo; }, get agora() { return agora; }, get camY() { return camY; }, get H() { return H; }, get calmo() { return salvo.calmo; },
     lenco: comLenco, dica: lembrar, derrubar, efeito: n => Som.efeito(n), empurra(v) { corpo.vth += v; }, faisca(x, y) { for (let i = 0; i < n_(8); i++) solta(x, y - 4, rr(-120, 120), rr(-170, -30), 520, .5, rr(1.5, 3), '#ffb03a'); }, penas(x, y) { folhas(x, y, 9, '#a8683a'); },
-    esbarrao(d) { if (d) { m.vx = m.vx * .55 + d * 30; susto = 1; } else { corpo.vth += 1.2; susto = 1; } } });
+    esbarrao(d) { pancada(3); embalo((d || 1) * 500, 0, 1); if (d) { m.vx = m.vx * .55 + d * 30; susto = 1; } else { corpo.vth += 1.2; susto = 1; } } });
   Perigos.preparar(); if (salvo.fase || completa()) trocarFase(completa() ? salvo.corrida?.f || 0 : salvo.fase);
   atlasDe(quem(), 2); mascara(quem(), 2);
   medir(); ops(); fogueira(); $('#inicio').classList.remove('on'); ir('abertura'); giro = vendo; veu = 1; setTimeout(() => est === 'abertura' && $('#legenda').classList.add('on'), 3000); requestAnimationFrame(laco);

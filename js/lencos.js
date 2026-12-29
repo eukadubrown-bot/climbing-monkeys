@@ -106,6 +106,7 @@ const Lencos = (() => {
 
   // ---- Pano vivo ----
   const LUZ = ['faisca', 'brasa', 'estrela'];
+  let mapa = null; // corpo em movimento (js/corpo.js): diz onde cada ponto do pano foi parar; 0 = não soltar partículas
   let dt = 0, t = 0, surto = 0, estouro = 0, calmo = false, vel = 0, cena = null; const cenas = new Map(), [rasc, rx] = tela(8, 8, 1);
   function passo(d, c, v = 0) { dt = d; t += d; calmo = c; vel = v; surto = max(0, surto - d * 1.5); for (const C of cenas.values()) { C.l = C.l.filter(p => (p.t += d) < p.vida); for (const p of C.l) { p.vy += p.g * p.f * d; p.x += p.vx * d; p.y += p.vy * d; if (p.tipo === 'folha') { p.x += sin(p.t * 5 + p.a) * 16 * p.f * d; p.vy = min(p.vy, 34 * p.f); } } } }
   // cada tela tem as suas partículas; s = pontos da tela por unidade, cy = altura da câmera
@@ -121,9 +122,9 @@ const Lencos = (() => {
       // o recorte acima só apaga dentro do retângulo; o resto do rascunho não é usado
       c.drawImage(rasc, 0, 0, w, h, dx + bx * k, dy + by * k, bw * k, bh * k);
       const P = [0, 1, 2, 3, 4].map(q => f.slice(8 + q * 3, 11 + q * 3)); c.save(); c.translate(dx, dy); c.scale(k, k); c.lineCap = c.lineJoin = 'round'; D.enfeite(c, P, t, z, surto, calmo); c.restore();
-      if (id === 'abraco' && random() > .3) continue;
-      const fz = esc * z / cena.s / ESC_M, taxa = D.taxa * (calmo ? .35 : 1) * (1 + min(1.6, vel / 260)) * dt; let n = (taxa | 0) + (random() < taxa % 1 ? 1 : 0); if (estouro && cena.principal !== false) { n += calmo ? Math.ceil(estouro / 3) : estouro; estouro = 0; }
-      for (; n > 0 && cena.l.length < 130; n--) { const o = D.ponta ? 3 : random() * 4 | 0, m = random(), q = P[o].map((v, j) => lerp(v, P[o + 1][j], m)), ay = D.baixo ? q[2] : lerp(q[1], q[2], random()), px = dx + q[0] * k, py = dy + ay * k, p = D.solta({ x: (M.a * px + M.c * py + M.e) / cena.s, y: (M.b * px + M.d * py + M.f) / cena.s + cena.cy }, surto); p.f = fz; p.vx *= fz; p.vy *= fz; p.r *= fz; p.t = 0; p.a = random() * 6; cena.l.push(p); }
+      if (id === 'abraco' && random() > .3) continue; if (mapa === 0) continue;
+      const fz = mapa ? mapa.fz : esc * z / cena.s / ESC_M, taxa = D.taxa * (calmo ? .35 : 1) * (1 + min(1.6, vel / 260)) * dt; let n = (taxa | 0) + (random() < taxa % 1 ? 1 : 0); if (estouro && cena.principal !== false) { n += calmo ? Math.ceil(estouro / 3) : estouro; estouro = 0; }
+      for (; n > 0 && cena.l.length < 130; n--) { const o = D.ponta ? 3 : random() * 4 | 0, m = random(), q = P[o].map((v, j) => lerp(v, P[o + 1][j], m)), ay = D.baixo ? q[2] : lerp(q[1], q[2], random()), px = dx + q[0] * k, py = dy + ay * k, [X, Y] = mapa ? mapa.onde(q[0], ay, o) : [M.a * px + M.c * py + M.e, M.b * px + M.d * py + M.f], p = D.solta({ x: X / cena.s, y: Y / cena.s + cena.cy }, surto); p.f = fz; p.vx *= fz; p.vy *= fz; p.r *= fz; p.t = 0; p.a = random() * 6; cena.l.push(p); }
     }
   }
   const im0 = () => imagem('lenco.webp');
@@ -146,5 +147,5 @@ const Lencos = (() => {
     const im = im0(), ms = imagem('lenco-l.webp'); if (!pronta(im) || !pronta(ms)) return; const k = W * .86 / im.naturalWidth, w = im.naturalWidth * k, h = im.naturalHeight * k, x = W * .1, y = W * .1; ICONE[pano] ||= tingir(im, ms, 'icone', 0, pano);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, W); abrir(c, 1); cena.principal = false; c.drawImage(ICONE[pano], x, y, w, h); vivo(c, 'icone', 0, 0, x, y, w, h, im.naturalWidth, im.naturalHeight, 0, 0, pano); particulas(c);
   }
-  return { tingir, vivo, passo, abrir, limpar, particulas, icone, agitar(n = 10) { surto = 1; estouro = max(estouro, n); }, impulso(n) { estouro = max(estouro, n); }, get total() { let n = 0; for (const C of cenas.values()) n += C.l.length; return n; }, estilos: L };
+  return { set mapa(v) { mapa = v; }, get escala() { return cena ? cena.s : 1; }, tingir, vivo, passo, abrir, limpar, particulas, icone, agitar(n = 10) { surto = 1; estouro = max(estouro, n); }, impulso(n) { estouro = max(estouro, n); }, get total() { let n = 0; for (const C of cenas.values()) n += C.l.length; return n; }, estilos: L };
 })();

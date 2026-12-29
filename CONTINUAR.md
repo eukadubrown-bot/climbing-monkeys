@@ -4,7 +4,7 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 
 ## Estado
 - `main` = site público, versão beta. `etapa-2` = trabalho atual, com duas mudanças a mais que o site: mira em risco de giz, com as pedras alcançadas acesas (`calcularMira` e `desenharMira` em `js/jogo.js`) e pedras móveis sem setas.
-- O site só muda quando o Kadu aprovar. Publicar: `git push origin etapa-2:main`. Mudou arquivo do jogo: aumentar o número do cache em `sw.js` (hoje `monkeys-v11`) e manter a lista dele em dia.
+- O site só muda quando o Kadu aprovar. Publicar: `git push origin etapa-2:main`. Mudou arquivo do jogo: aumentar o número do cache em `sw.js` (hoje `monkeys-v12`) e manter a lista dele em dia.
 - O Kadu testa antes por um link privado. A cópia de lá libera os seis macacos, as sete fases e os nove lenços por um `<script>` antes de `js/jogo.js`; outro, depois dele, põe no alto da tela Fases os atalhos "Ver fim de fase" e "Ver o abraço", que não mexem no progresso. Nada disso entra no repositório: ao atualizar o link, copiar os dois da versão que está lá.
 
 ## Decidido
@@ -43,8 +43,16 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - Sons em `PANO` (`js/som.js`): um toque curto no salto e o som completo a cada 5 a 10 s (`agitar` em `js/jogo.js`). O modo calmo solta um terço das partículas e abranda os clarões.
 - As funções dos lenços não mudaram.
 
+## Corpo vivo (aprovado pelo Kadu, na `etapa-2`)
+- Pedido do Kadu: mais movimentos em todos os macacos, animação natural, sem cara de troca de slide, e física boa. A base continua sendo as poses pintadas dele: cada pintura inteira ganhou uma malha invisível e 14 ossos, e dobra; não são peças recortadas.
+- `js/corpos.js` (gerado: malha, ossos e pesos de cada pose), `js/corpo.js` (uma mola por osso, desenho em WebGL, troca de pintura no meio do movimento com as duas dobradas no mesmo esqueleto), `js/gestos.js` (o que o corpo faz em cada momento: escalada, fogueira, topo). Sem WebGL, volta sozinho aos quadros prontos de `js/quadros.js`, então eles ficam.
+- Para refazer: `ferramentas/corpo/marcas.py` tem as articulações de cada pose; `python3 gera.py [prova.png]` nessa pasta regrava `js/corpos.js` (numpy, scipy, opencv). Refazer sempre que as folhas dos macacos mudarem.
+- Física: sobe leve, flutua no alto e cai mais pesado, com velocidade máxima. Perdões: toque um pouco antes, pulo um pouco depois de soltar, e quina da pedra (`quina`, só na horizontal: na vertical agarrava cedo demais).
+- Câmera que olha para onde ele vai, tremor e parada curtinha só em pancada forte, poeira e rastro atrás do macaco. "Menos movimento" abranda.
+- Tudo se ajusta em `js/config.js`; os números são palpites meus.
+
 ## Esperando o Kadu
-Lotes 1, 2 e 3, mira nova (giz e força no dedo) e lenços com vida: aprovados e na `etapa-2`. Falta ele dizer se a fase 5 está fácil, difícil ou no ponto. O site público é outra aprovação.
+Lotes 1, 2 e 3, mira nova (giz e força no dedo), lenços com vida, corpo vivo e física nova: aprovados e na `etapa-2`. Falta ele dizer se o jogo engasga no iPhone. Falta também ele dizer se a fase 5 está fácil, difícil ou no ponto. O site público é outra aprovação.
 
 ## Ideias de jogo (ele adorou todas)
 - Um obstáculo por fase: 1 nada novo; 2 roldanas que descem; 3 sol que cansa a mão; 4 jatos de vapor; 5 vento e pedra molhada; 6 martelos em ritmo; 7 tudo misturado e trilhos que desabam.
@@ -59,4 +67,4 @@ Lotes 1, 2 e 3, mira nova (giz e força no dedo) e lenços com vida: aprovados e
 Intermediário bom: dobrar cada pose no máximo uns 30% na direção da próxima e então trocar.
 
 ## Testes
-`python3 -m http.server 8123` na raiz e `node testes/partida.js`, `rota.js`, `musica.js`, `perigos.js`, `lencos.js`, `equilibrio.js` (este leva 1,5 min; não rodar junto com muitos outros). Nada foi testado ainda num iPhone de verdade.
+`python3 -m http.server 8123` na raiz e `node testes/partida.js`, `rota.js`, `musica.js`, `perigos.js`, `lencos.js`, `corpo.js`, `equilibrio.js` (este leva 1,5 min; não rodar junto com muitos outros). Nada foi testado ainda num iPhone de verdade.
