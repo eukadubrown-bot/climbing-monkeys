@@ -94,16 +94,16 @@ const MACACOS = [
   { id: 'ferrugem', nome: 'Ferrugem', lema: 'A Experiência', cume: 1, pede: 'Chegue ao cume', texto: ['Quando era novo, Ferrugem dava um nó na corda a cada queda. Anos depois, a corda já mal dava a volta no ombro.', 'Um aprendiz perguntou quantas vezes ele tinha caído.', 'Ferrugem apalpou o primeiro nó e sorriu.', '“Aqui eu aprendi que pedra oca canta. Quer ouvir?”'] },
   { id: 'monge', nome: 'Monge', lema: 'A Transcendência', todos: 1, pede: 'Conquiste o cume com os outros cinco', texto: ['Dizem que o Monge foi o primeiro a escalar a montanha. Também dizem que foi ele quem a colocou ali.', 'Ninguém sabe quantas vezes caiu. Ninguém sabe quantas vezes chegou ao topo.', 'Um dia, os outros cinco o encontraram no cume. Garagista perguntou por que ele ainda subia.', 'O Monge sorriu. Deu um passo no vazio.', 'Quando chegaram à base, ele já tinha acendido a fogueira. Havia lugar para seis.'] },
 ];
-const LENCOS = [ // a cor vazia é a da pintura original
-  { id: 'origem', nome: 'Lenço de Origem', cor: '', mostra: '#c9282a', preco: 0, tipo: 'Comum', texto: 'Veio com o serviço. Ninguém achou a nota.' },
-  { id: 'chuva', nome: 'Lenço de Chuva', cor: '#2f6fc4', preco: 80, tipo: 'Comum', texto: 'Secou no varal da garganta. Quase.', faz: 'A mão não escorrega na pedra molhada.' },
-  { id: 'musgo', nome: 'Lenço de Musgo', cor: '#3f8a3a', preco: 80, tipo: 'Comum', texto: 'Passou uma noite no cano morno e não quis mais sair.', faz: 'A pedra amarela aguenta mais tempo.' },
-  { id: 'feira', nome: 'Lenço de Feira', cor: '#f07a1e', preco: 100, tipo: 'Comum', texto: 'Comprado por um Prestígio e uma boa conversa.', faz: 'Rende um quarto a mais de Prestígio.' },
-  { id: 'cachoeira', nome: 'Lenço da Cachoeira', cor: '#1fa8a4', preco: 160, tipo: 'Raro', texto: 'Tem uma orelha preta desenhada na ponta.', faz: 'Aguenta o vapor e a pedra quente.' },
-  { id: 'trovao', nome: 'Lenço do Trovão', cor: '#7a48c8', preco: 180, tipo: 'Raro', texto: 'Anotado como barulho. Usado como pano.', faz: 'O salto mais forte vai mais alto.' },
-  { id: 'carvao', nome: 'Lenço de Carvão', cor: '#3a3440', preco: 220, tipo: 'Raro', texto: 'Serve pra limpar a mão e pra sujar a placa.', faz: 'A mão alcança mais longe.' },
-  { id: 'alvorada', nome: 'Lenço da Alvorada', cor: '#e85a98', preco: 320, tipo: 'Lendário', texto: 'Ficou no cume até o sol nascer.', faz: 'Um segundo salto por subida: toque no ar, longe das pedras, quando estiver caindo.' },
-  { id: 'estacao', nome: 'Lenço da Estação', cor: '#f2b51e', preco: 400, tipo: 'Lendário', texto: 'Era a bandeira da última parada.', faz: 'A névoa acorda mais tarde e sobe mais devagar.' },
+const LENCOS = [ // o visual, os efeitos e as partículas de cada um ficam em js/lencos.js; o som, em js/som.js
+  { id: 'origem', nome: 'Lenço de Origem', preco: 0, tipo: 'Comum', texto: 'Veio com o serviço. Ninguém achou a nota.' },
+  { id: 'chuva', nome: 'Lenço de Chuva', preco: 80, tipo: 'Comum', texto: 'Secou no varal da garganta. Quase.', faz: 'A mão não escorrega na pedra molhada.' },
+  { id: 'musgo', nome: 'Lenço de Musgo', preco: 80, tipo: 'Comum', texto: 'Passou uma noite no cano morno e não quis mais sair.', faz: 'A pedra amarela aguenta mais tempo.' },
+  { id: 'feira', nome: 'Lenço de Feira', preco: 100, tipo: 'Comum', texto: 'Comprado por um Prestígio e uma boa conversa.', faz: 'Rende um quarto a mais de Prestígio.' },
+  { id: 'cachoeira', nome: 'Lenço da Cachoeira', preco: 160, tipo: 'Raro', texto: 'Tem uma orelha preta desenhada na ponta.', faz: 'Aguenta o vapor e a pedra quente.' },
+  { id: 'trovao', nome: 'Lenço do Trovão', preco: 180, tipo: 'Raro', texto: 'Anotado como barulho. Usado como pano.', faz: 'O salto mais forte vai mais alto.' },
+  { id: 'carvao', nome: 'Lenço de Carvão', preco: 220, tipo: 'Raro', texto: 'Serve pra limpar a mão e pra sujar a placa.', faz: 'A mão alcança mais longe.' },
+  { id: 'alvorada', nome: 'Lenço da Alvorada', preco: 320, tipo: 'Lendário', texto: 'Ficou no cume até o sol nascer.', faz: 'Um segundo salto por subida: toque no ar, longe das pedras, quando estiver caindo.' },
+  { id: 'estacao', nome: 'Lenço da Estação', preco: 400, tipo: 'Lendário', texto: 'Era a bandeira da última parada.', faz: 'A névoa acorda mais tarde e sobe mais devagar.' },
 ];
 const FRUTA = { preco: 60, nome: 'Fruta garagista', texto: 'Na queda, devolve uma tentativa ao macaco. Uma por subida.' };
 const MEDALHAS = [

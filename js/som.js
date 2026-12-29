@@ -183,7 +183,22 @@ const Som = (() => {
     maquina() { abaixar(); nota('sine', 74, 58, 1.8, .34, ac.currentTime, .2); seq(4, .32, (t, i) => estalo(.2, 420 - i * 30, .12, t, 'bandpass', 2)); estalo(.09, 3000, 1.4, ac.currentTime + .9, 'highpass', .4); },
     toque() { nota('sine', 520, 660, .08, .06); },
   };
+  // Um som leve para cada lenço; no salto, só um toque curto dele
+  const sopro = (v, f, a, dur, t = ac.currentTime, tipo = 'bandpass', q = .7) => { const s = ac.createBufferSource(), g = ganho(0, gSom); s.buffer = ruido; s.loop = true; env(g, t, a, v, dur); s.connect(filtro(tipo, f, q, g)); s.start(t, Math.random() * 2); s.stop(t + a + dur + .05); };
+  const canta = (graus, passo, tipo, v, dur, base = 77) => seq(graus.length, passo, (t, i) => { const f = hz(grau(graus[i], fase, base)); nota(tipo, f, f, dur, v, t); });
+  const PANO = {
+    origem(s) { seq(s ? 1 : 2, .14, t => sopro(.07, 620, .03, .12, t)); },
+    chuva(s) { seq(s ? 2 : 6, .11, (t, i) => { const f = 700 + Math.random() * 700; nota('sine', f, f * 1.7, .05, .035, t + Math.random() * .05); }); if (!s) sopro(.022, 3600, .3, .9, undefined, 'highpass', .3); },
+    musgo(s) { seq(s ? 3 : 7, .06, t => estalo(.026, 2600 + Math.random() * 2200, .06, t, 'bandpass', .8)); if (!s) seq(2, .17, (t, i) => nota('sine', 330 + i * 60, 250 + i * 50, .09, .05, t + .35)); },
+    feira(s) { if (s) return canta([4], 0, 'triangle', .03, .25, 89); canta([4, 6, 4, 2, 4], .12, 'triangle', .032, .16); seq(3, .07, t => nota('sine', 3300 + Math.random() * 500, 3200, .16, .014, t + .62)); },
+    cachoeira(s) { sopro(s ? .05 : .075, 900, s ? .05 : .35, s ? .3 : 1.3); if (!s) { sopro(.03, 2800, .4, 1.1); seq(4, .19, t => nota('sine', 500 + Math.random() * 400, 1100, .06, .022, t + .2)); } },
+    trovao(s) { const t = ac.currentTime; seq(s ? 5 : 11, .028, x => estalo(.03 + Math.random() * .05, 3200 + Math.random() * 3000, .014, x + Math.random() * .02)); nota('sawtooth', 130, 70, s ? .09 : .16, .012, t); if (!s) { sopro(.2, 130, .06, 1.5, t + .22, 'lowpass', .5); sopro(.09, 210, .05, .6, t + .5, 'lowpass', .5); } },
+    carvao(s) { seq(s ? 4 : 9, .075, t => estalo(.03 + Math.random() * .05, 1300 + Math.random() * 2600, .018, t + Math.random() * .05)); sopro(s ? .03 : .05, 300, .15, s ? .25 : .8, undefined, 'lowpass', .5); },
+    alvorada(s) { if (s) return canta([4, 7], .07, 'sine', .035, .5); canta([0, 2, 4, 7, 9], .16, 'sine', .04, 1.2); },
+    estacao(s) { const t = ac.currentTime; if (s) return seq(2, .09, x => sopro(.045, 2400, .01, .07, x, 'highpass', .4)); for (const f of [622, 740, 932]) for (const [d, l] of [[0, .16], [.3, .55]]) nota('triangle', f, f * .985, l, .013, t + d, .05); sopro(.02, 2600, .05, .7, t + .28); seq(2, .42, x => nota('sine', 1865, 1860, .7, .022, x + 1.05)); },
+  };
   return {
+    pano(id, salto) { if (ac && sons && ac.state === 'running') PANO[id](salto); }, _panos: PANO,
     iniciar() {
       if (ac) { if (ac.state !== 'running') ac.resume(); return; }
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;

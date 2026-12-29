@@ -4,7 +4,7 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 
 ## Estado
 - `main` = site público, versão beta. `etapa-2` = trabalho atual, com duas mudanças a mais que o site: mira em risco de giz, com as pedras alcançadas acesas (`calcularMira` e `desenharMira` em `js/jogo.js`) e pedras móveis sem setas.
-- O site só muda quando o Kadu aprovar. Publicar: `git push origin etapa-2:main`. Mudou arquivo do jogo: aumentar o número do cache em `sw.js` (hoje `monkeys-v10`) e manter a lista dele em dia.
+- O site só muda quando o Kadu aprovar. Publicar: `git push origin etapa-2:main`. Mudou arquivo do jogo: aumentar o número do cache em `sw.js` (hoje `monkeys-v11`) e manter a lista dele em dia.
 - O Kadu testa antes por um link privado. A cópia de lá libera os seis macacos, as sete fases e os nove lenços por um `<script>` antes de `js/jogo.js`; outro, depois dele, põe no alto da tela Fases os atalhos "Ver fim de fase" e "Ver o abraço", que não mexem no progresso. Nada disso entra no repositório: ao atualizar o link, copiar os dois da versão que está lá.
 
 ## Decidido
@@ -31,8 +31,16 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 ## Lote 3 de artes (feito, no link de teste)
 - As 16 artes de "Por último" chegaram: acabaram os pedidos de arte. `ferramentas/lote3/macacos.py <pasta das artes> [prova.jpg]` regrava as folhas `assets/m/<id>-n.webp`, o `assets/m/abraco.webp` e o `js/poses.js`; a prova mostra o ponto de apoio de cada pose e o lenço achado.
 - Os seis macacos têm as mesmas 18 poses. As duas manias da fogueira e as duas da comemoração são próprias de cada um; tempos em `DESCANSO_DE` (`js/macacos.js`) e `CHEGANDO2` (`js/jogo.js`).
-- Abraço dos seis: no fim da fase 7, 10 s depois de chegar, só quando os seis macacos já foram liberados. Encolhe para caber embaixo do cartão. O lenço de todos fica da cor do lenço em uso.
+- Abraço dos seis: no fim da fase 7, 10 s depois de chegar, só quando os seis macacos já foram liberados. Encolhe para caber embaixo do cartão. Todos usam o lenço em uso.
 - Na fogueira o Monge agora senta no chão e só levita de vez em quando.
+
+## Lenços com vida (no link de teste, esperando o ok)
+- Pedido do Kadu: cada lenço com a aparência, a animação, as partículas e um som leve do seu nome, e nada de cor sem relação com o nome.
+- `js/lencos.js`: para cada lenço, `cor` (sombra e luz do pano), `tecido` (estampa fixa), `vivo` (o que se mexe dentro do pano), `enfeite` (o que pende ou sai dele), `taxa` e `solta` (partículas). Vale em todas as poses, na oficina e no abraço.
+- Origem: remendos e fios soltos. Chuva: gotas. Musgo: cipós e florzinhas. Feira: chita, bandeirinhas e lâmpadas. Cachoeira: água correndo e a orelha preta do texto. Trovão: nuvem escura, raios e faíscas. Carvão: rachado em brasa. Alvorada: do sol à noite estrelada. Estação: bandeira amarela, trenzinho, sineta e vapor.
+- `js/panos.js` diz onde está o lenço em cada quadro; refazer com `ferramentas/lencos/pontos.py [prova.png]` sempre que as folhas dos macacos mudarem.
+- Sons em `PANO` (`js/som.js`): um toque curto no salto e o som completo a cada 5 a 10 s (`agitar` em `js/jogo.js`). O modo calmo solta um terço das partículas e abranda os clarões.
+- As funções dos lenços não mudaram.
 
 ## Esperando o Kadu
 Lotes 1, 2 e 3 aprovados e na `etapa-2`. Mira nova (giz e força no dedo) aprovada também. Falta ele dizer se a fase 5 está fácil, difícil ou no ponto. O site público é outra aprovação.
@@ -50,4 +58,4 @@ Lotes 1, 2 e 3 aprovados e na `etapa-2`. Mira nova (giz e força no dedo) aprova
 Intermediário bom: dobrar cada pose no máximo uns 30% na direção da próxima e então trocar.
 
 ## Testes
-`python3 -m http.server 8123` na raiz e `node testes/partida.js`, `rota.js`, `musica.js`, `perigos.js`, `equilibrio.js` (este leva 1,5 min; não rodar junto com muitos outros). Nada foi testado ainda num iPhone de verdade.
+`python3 -m http.server 8123` na raiz e `node testes/partida.js`, `rota.js`, `musica.js`, `perigos.js`, `lencos.js`, `equilibrio.js` (este leva 1,5 min; não rodar junto com muitos outros). Nada foi testado ainda num iPhone de verdade.
