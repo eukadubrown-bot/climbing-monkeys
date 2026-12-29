@@ -35,12 +35,12 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - Na fogueira o Monge agora senta no chão e só levita de vez em quando.
 
 ## Esperando o Kadu
-Lotes 1, 2 e 3 aprovados e na `etapa-2`. Falta ele testar a mira nova (PR 4) e dizer se a fase 5 está fácil, difícil ou no ponto. O site público é outra aprovação.
+Lotes 1, 2 e 3 aprovados e na `etapa-2`. Mira nova (giz e força no dedo) aprovada também. Falta ele dizer se a fase 5 está fácil, difícil ou no ponto. O site público é outra aprovação.
 
 ## Ideias de jogo (ele adorou todas)
 - Um obstáculo por fase: 1 nada novo; 2 roldanas que descem; 3 sol que cansa a mão; 4 jatos de vapor; 5 vento e pedra molhada; 6 martelos em ritmo; 7 tudo misturado e trilhos que desabam.
 - Bichos: gavião, caranguejo de ferro, morcegos; máquina do Encarregado nos últimos 100 m, no lugar da névoa.
-- Lenços com função: Chuva não escorrega; Musgo faz a amarela durar mais; Feira rende mais Prestígio; Cachoeira aguenta vapor e calor; Trovão pula mais alto (era carregar mais rápido, que perdeu o sentido; a troca é palpite meu, falta o ok do Kadu); Carvão alcança mais longe; Alvorada dá um segundo salto por subida; Estação atrasa a névoa. Mostrar o lenço usado junto do recorde.
+- Lenços com função: Chuva não escorrega; Musgo faz a amarela durar mais; Feira rende mais Prestígio; Cachoeira aguenta vapor e calor; Trovão pula mais alto (era carregar mais rápido, que perdeu o sentido; aprovado pelo Kadu junto com a mira); Carvão alcança mais longe; Alvorada dá um segundo salto por subida; Estação atrasa a névoa. Mostrar o lenço usado junto do recorde.
 - Tudo acima já está no link de teste. Poder por macaco fica para depois.
 
 ## Animação dos macacos
