@@ -8,10 +8,12 @@ const CFG = {
   gravidade: 900,
   velMin: 300,           // toque quase curto
   velMax: 685,           // potência máxima
-  cargaInicio: 0.12,     // s até encolher as pernas
-  cargaMax: 0.8,         // s até a potência máxima
+  puxadaMorta: 14,       // px em volta do começo do toque em que soltar cancela o salto
+  puxadaMax: 110,        // px de puxada para a potência máxima (menos se o dedo começar perto da base da tela)
+  cargaInicio: 0.12,     // força do salto por dentro do jogo: daqui até cargaMax. No teclado, são segundos segurando
+  cargaMax: 0.8,
   anguloMax: 40,         // graus para cada lado
-  arrasteMax: 85,        // px de arraste para chegar ao ângulo máximo
+  arrasteMax: 85,        // valor da mira que corresponde ao ângulo máximo
   // Mão
   alcanceY: 34,          // px acima e abaixo da borda em que a mão pega
   alcanceX: 14,          // px além de cada ponta da agarra
@@ -43,7 +45,7 @@ const CFG = {
   // Lenços
   lencoMusgo: 1.4,       // a amarela dura mais
   lencoFeira: 1.25,      // Prestígio ganho na subida
-  lencoTrovao: 1.35,     // rapidez da carga
+  lencoTrovao: 1.08,     // potência do salto
   lencoCarvao: 11,       // px a mais de alcance para cada lado
   lencoAlvorada: 500,    // impulso do segundo salto
   lencoEstacao: [100, 0.88],     // m a mais até a névoa acordar e velocidade dela

@@ -73,9 +73,9 @@ const xEm = (h, t) => h.amp ? h.x0 + h.amp * Math.sin(t * Math.PI * 2 / h.per + 
 
 // ---- Física ----
 const PASSO = 1 / 120;
-function impulso(carga, arraste) {
+function impulso(carga, arraste, forte = 1) {
   const p = Math.min(1, Math.max(0, (carga - CFG.cargaInicio) / (CFG.cargaMax - CFG.cargaInicio)));
-  const v = CFG.velMin + (CFG.velMax - CFG.velMin) * p;
+  const v = CFG.velMin + (CFG.velMax * forte - CFG.velMin) * p;
   const a = Math.max(-1, Math.min(1, arraste / CFG.arrasteMax)) * CFG.anguloMax * Math.PI / 180;
   return { vx: Math.sin(a) * v, vy: -Math.cos(a) * v, p, a };
 }
