@@ -3,7 +3,7 @@
 Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem termos técnicos.
 
 ## Estado
-- `main` = site público, versão beta. `etapa-2` = trabalho atual, com duas mudanças a mais que o site: mira em risco de giz, com as pedras alcançadas acesas (`calcularMira` e `desenharMira` em `js/jogo.js`) e pedras móveis sem setas.
+- `main` = site público, versão beta. Em 29/12/2026 o Kadu mandou publicar tudo: `main` ficou igual à `etapa-2` (artes, mira de giz, lenços com vida, corpo vivo e física nova; cache `monkeys-v12`). `etapa-2` = trabalho atual.
 - O site só muda quando o Kadu aprovar. Publicar: `git push origin etapa-2:main`. Mudou arquivo do jogo: aumentar o número do cache em `sw.js` (hoje `monkeys-v12`) e manter a lista dele em dia.
 - O Kadu testa antes por um link privado. A cópia de lá libera os seis macacos, as sete fases e os nove lenços por um `<script>` antes de `js/jogo.js`; outro, depois dele, põe no alto da tela Fases os atalhos "Ver fim de fase" e "Ver o abraço", que não mexem no progresso. Nada disso entra no repositório: ao atualizar o link, copiar os dois da versão que está lá.
 
@@ -52,7 +52,7 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - Tudo se ajusta em `js/config.js`; os números são palpites meus.
 
 ## Esperando o Kadu
-Lotes 1, 2 e 3, mira nova (giz e força no dedo), lenços com vida, corpo vivo e física nova: aprovados e na `etapa-2`. Falta ele dizer se o jogo engasga no iPhone. Falta também ele dizer se a fase 5 está fácil, difícil ou no ponto. O site público é outra aprovação.
+Lotes 1, 2 e 3, mira nova (giz e força no dedo), lenços com vida, corpo vivo e física nova: aprovados e na `etapa-2`. Falta ele dizer se o jogo engasga no iPhone. Falta também ele dizer se a fase 5 está fácil, difícil ou no ponto. Tudo isso já está no site público; cada publicação nova pede outra aprovação.
 
 ## Ideias de jogo (ele adorou todas)
 - Um obstáculo por fase: 1 nada novo; 2 roldanas que descem; 3 sol que cansa a mão; 4 jatos de vapor; 5 vento e pedra molhada; 6 martelos em ritmo; 7 tudo misturado e trilhos que desabam.
