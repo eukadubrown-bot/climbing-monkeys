@@ -99,7 +99,7 @@ const LENCOS = [ // o visual, os efeitos e as partículas de cada um ficam em js
   { id: 'chuva', nome: 'Lenço de Chuva', preco: 80, tipo: 'Comum', texto: 'Secou no varal da garganta. Quase.', faz: 'A mão não escorrega na pedra molhada.' },
   { id: 'musgo', nome: 'Lenço de Musgo', preco: 80, tipo: 'Comum', texto: 'Passou uma noite no cano morno e não quis mais sair.', faz: 'A pedra amarela aguenta mais tempo.' },
   { id: 'feira', nome: 'Lenço de Feira', preco: 100, tipo: 'Comum', texto: 'Comprado por um Prestígio e uma boa conversa.', faz: 'Rende um quarto a mais de Prestígio.' },
-  { id: 'cachoeira', nome: 'Lenço da Cachoeira', preco: 160, tipo: 'Raro', texto: 'Tem uma orelha preta desenhada na ponta.', faz: 'Aguenta o vapor e a pedra quente.' },
+  { id: 'cachoeira', nome: 'Lenço da Cachoeira', preco: 160, tipo: 'Raro', texto: 'Ainda escorre. Ninguém achou a torneira.', faz: 'Aguenta o vapor e a pedra quente.' },
   { id: 'trovao', nome: 'Lenço do Trovão', preco: 180, tipo: 'Raro', texto: 'Anotado como barulho. Usado como pano.', faz: 'O salto mais forte vai mais alto.' },
   { id: 'carvao', nome: 'Lenço de Carvão', preco: 220, tipo: 'Raro', texto: 'Serve pra limpar a mão e pra sujar a placa.', faz: 'A mão alcança mais longe.' },
   { id: 'alvorada', nome: 'Lenço da Alvorada', preco: 320, tipo: 'Lendário', texto: 'Ficou no cume até o sol nascer.', faz: 'Um segundo salto por subida: toque no ar, longe das pedras, quando estiver caindo.' },
