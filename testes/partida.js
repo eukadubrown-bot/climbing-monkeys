@@ -12,6 +12,7 @@ const { chromium } = require('playwright'), url = process.argv[2] || 'http://loc
     const vai = alvo => { const m = e().m, pl = plano(m.x, m.y, alvo, e().mundo); if (!pl) return false; salta(pl.q, pl.d); for (let k = 0; k < 200; k++) { J.passo(DT); if (alcanca(alvo, e().m.x, e().m.y) && k * DT > pl.t - .05) { J.baixar(200, 2); J.soltar(2); break; } } return e().presa === alvo; };
     const comeca = () => { J.pular(); anda(.6); J.fechar(); J.comecar(); anda(1.3); };
     ok('começa na abertura', e().est === 'abertura');
+    ok('os seis macacos têm as 18 poses novas', MACACOS.every(q => POSES[q.id]?.q.length === 18 && POSES[q.id].a.length === 18));
     const verdes = AGARRAS.filter(h => h.rota);
 
     comeca(); ok('acorda na primeira agarra', e().est === 'preso' && e().presa === verdes[0]);

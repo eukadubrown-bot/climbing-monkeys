@@ -4,8 +4,8 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 
 ## Estado
 - `main` = site público, versão beta. `etapa-2` = trabalho atual, com duas mudanças a mais que o site: mira em corda com mosquetão (`arco_` em `js/jogo.js`) e pedras móveis sem setas.
-- O site só muda quando o Kadu aprovar. Publicar: `git push origin etapa-2:main`. Mudou arquivo do jogo: aumentar o número do cache em `sw.js` (hoje `monkeys-v8`) e manter a lista dele em dia.
-- O Kadu testa antes por um link privado. A cópia de lá libera os seis macacos, as sete fases e os nove lenços por um `<script>` antes de `js/jogo.js`; isso não entra no repositório.
+- O site só muda quando o Kadu aprovar. Publicar: `git push origin etapa-2:main`. Mudou arquivo do jogo: aumentar o número do cache em `sw.js` (hoje `monkeys-v9`) e manter a lista dele em dia.
+- O Kadu testa antes por um link privado. A cópia de lá libera os seis macacos, as sete fases e os nove lenços por um `<script>` antes de `js/jogo.js`; outro, depois dele, põe no alto da tela Fases os atalhos "Ver fim de fase" e "Ver o abraço", que não mexem no progresso. Nada disso entra no repositório: ao atualizar o link, copiar os dois da versão que está lá.
 
 ## Decidido
 - Só seis macacos: Garagista, Faísca, Gambiarra, Marreta, Ferrugem, Monge. Nada de boneco articulado nem pintura parada: a base são as poses pintadas que ele manda.
@@ -16,8 +16,6 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 ## Lote 1 de artes (feito, no link de teste)
 - As 10 artes de "Agora" chegaram e estão no jogo. Peças em `assets/ui`, com o visual de madeira e papel no fim do CSS de `index.html`; refazer com `ferramentas/lote1/interface.py <pasta das artes>`. As artes originais não estão no repositório (zip do Kadu, `Climbing-Monkeys-Lote-1.zip`).
 - Garagista com 18 poses novas: `js/poses.js` e `assets/m/garagista-n.webp`, feitas por `ferramentas/lote1/macaco.py`, que imprime a linha `q`. Fogueira: medita, olha, cutuca, risca a placa e sacode a poeira depois de cair. Escalada: cansado (parado mais de 6 s), por um triz e escorregando (pedra amarela), atingido (espinho), cambalhota (4 em 10 saltos fortes). Topo: sobe na borda e grita.
-- A pose de vento está pronta e sem uso, guardada para a fase 5.
-- Os outros cinco macacos seguem com os quadros antigos; quando as folhas chegarem, é só acrescentar em `POSES`.
 - Fogueira: `medirFogueira` mede o vão entre o recado e a tabuleta, e o macaco encolhe para caber inteiro ali. O Kadu testa dentro do app do Claude, que deixa a tela mais baixa (uns 390 x 743): conferir sempre nesse tamanho.
 - Letra escolhida pelo Kadu: Carter One (`assets/carter.woff2`, `--titulo` no CSS), nos títulos e botões. Os algarismos vêm da Baloo.
 
@@ -29,8 +27,14 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - Lenços com função (`faz` em `js/roteiro.js`, números em `js/config.js`); o emblema aparece junto do recorde.
 - Palpites meus, ainda sem o ok do Kadu: todos os números, a escolha de que bicho fica em qual fase e a máquina só na fase 7 (o pedido da arte dizia "no final de cada fase").
 
+## Lote 3 de artes (feito, no link de teste)
+- As 16 artes de "Por último" chegaram: acabaram os pedidos de arte. `ferramentas/lote3/macacos.py <pasta das artes> [prova.jpg]` regrava as folhas `assets/m/<id>-n.webp`, o `assets/m/abraco.webp` e o `js/poses.js`; a prova mostra o ponto de apoio de cada pose e o lenço achado.
+- Os seis macacos têm as mesmas 18 poses. As duas manias da fogueira e as duas da comemoração são próprias de cada um; tempos em `DESCANSO_DE` (`js/macacos.js`) e `CHEGANDO2` (`js/jogo.js`).
+- Abraço dos seis: no fim da fase 7, 10 s depois de chegar, só quando os seis macacos já foram liberados. Encolhe para caber embaixo do cartão. O lenço de todos fica da cor do lenço em uso.
+- Na fogueira o Monge agora senta no chão e só levita de vez em quando.
+
 ## Esperando o Kadu
-Testar e aprovar os Lotes 1 e 2 no link de teste. Depois, gerar as artes de "Por último" (`ferramentas/pedidos/faz.py`): as folhas dos outros cinco macacos e o abraço dos seis.
+Testar e aprovar os Lotes 1, 2 e 3 no link de teste, e dizer se a fase 5 está fácil, difícil ou no ponto. Com o ok, juntar à `etapa-2`; o site público é outra aprovação.
 
 ## Ideias de jogo (ele adorou todas)
 - Um obstáculo por fase: 1 nada novo; 2 roldanas que descem; 3 sol que cansa a mão; 4 jatos de vapor; 5 vento e pedra molhada; 6 martelos em ritmo; 7 tudo misturado e trilhos que desabam.
