@@ -1,17 +1,28 @@
 // Os seis macacos. Na escalada: 6 poses pintadas e intermediários, 41 quadros (js/quadros.js):
 // 0-9 pendurado, 10-11 piscando, 12-16 carga, 17-21 salto, 22-25 alcance, 26-27 e 28-33 queda, 34-40 pegada e volta.
 // (0,0) é o ponto da pedra, entre as duas mãos. assets/m/<id>.webp é a folha; <id>-g.webp, o macaco em pé (6 quadros); -l é o lenço.
-const CELG = 560, ESC_M = .28, RES_M = .7, ATLAS = {}, PERTO = {}, LENCO = {}, VIRADO = { marreta: 1 };
-const atlasDe = (id, g) => (g ? PERTO : ATLAS)[id] ||= imagem(`m/${id}${g ? '-g' : ''}.webp`), mascara = (id, g) => imagem(`m/${id}${g ? '-g' : ''}-l.webp`);
+const CELG = 560, ESC_M = .28, RES_M = .7, SUFIXO = ['', '-g', '-n'], LENCO = {}, VIRADO = { marreta: 1 };
+const ALTURA_G = { garagista: 457, faisca: 448, gambiarra: 444, marreta: 458, ferrugem: 458, monge: 471 }; // do pé ao topo do cabelo em <id>-g.webp
+const atlasDe = (id, g = 0) => imagem(`m/${id}${SUFIXO[g]}.webp`), mascara = (id, g = 0) => imagem(`m/${id}${SUFIXO[g]}-l.webp`); // g: 0 escalada, 1 de perto, 2 poses novas
 const prontoMacaco = id => pronta(atlasDe(id)) && pronta(mascara(id));
 function pintado(id, g, cor) { // troca só a cor do lenço
-  const im = atlasDe(id, g); if (!pronta(im)) return null; if (!cor) return im; const k = id + (g ? 'g' : ''), v = LENCO[k]; if (v && v.cor === cor) return v.cv; const ms = mascara(id, g); if (!pronta(ms)) return im;
+  const im = atlasDe(id, g); if (!pronta(im)) return null; if (!cor) return im; const k = id + g, v = LENCO[k]; if (v && v.cor === cor) return v.cv; const ms = mascara(id, g); if (!pronta(ms)) return im;
   const W = im.naturalWidth, H = im.naturalHeight, [l, x] = tela(W, H, 1), so = () => { x.globalCompositeOperation = 'destination-in'; x.drawImage(ms, 0, 0, W, H); }; x.drawImage(im, 0, 0); so();
   x.globalCompositeOperation = 'color'; x.fillStyle = cor; x.fillRect(0, 0, W, H); const c3 = rgb(cor), lum = (c3[0] * .3 + c3[1] * .59 + c3[2] * .11) / 255; x.globalCompositeOperation = lum > .36 ? 'overlay' : 'multiply'; x.globalAlpha = Math.min(.9, Math.abs(lum - .36) * 1.9); x.fillRect(0, 0, W, H); if (lum > .55) { x.globalCompositeOperation = 'screen'; x.globalAlpha = (lum - .5) * .9; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; so();
   const [cv, c] = tela(W, H, 1); c.drawImage(im, 0, 0); c.drawImage(l, 0, 0); LENCO[k] = { cor, cv }; return cv;
 }
 function macaco(c, id, q, cor) { // pendurado: uns 134 da mão ao pé
   const im = pintado(id, 0, cor); if (!im) return; const Q = QUADROS[id], [x, y, w, h, dx, dy] = Q.q[q], e = ESC_M / RES_M; c.drawImage(im, x, y, w, h, dx * e + Q.m * ESC_M, dy * e, w * e, h * e);
+}
+const temPose = id => !!POSES[id] && pronta(atlasDe(id, 2)) && pronta(mascara(id, 2));
+function pose(c, id, i, e, cor) { // desenha com o ponto de apoio em (0,0); e = unidades por pixel do desenho original
+  const P = POSES[id], [x, y, w, h, dx, dy, r] = P.q[i], [ax, ay] = P.a[i], im = pintado(id, 2, cor); if (im) c.drawImage(im, x, y, w, h, (dx - ax) * e, (dy - ay) * e, w / r * e, h / r * e);
+}
+// O que ele faz ao lado do fogo: [até quando, pose], em ciclo; quem volta de uma queda sacode a poeira antes
+const DESCANSO = [[7, MEDITA], [9, OLHA], [12.5, CUTUCA], [14, OLHA], [21, MEDITA], [22.5, OLHA], [28, RISCA], [29.5, OLHA]], poseDescanso = (t, caiu) => caiu && t < 4 ? t < 2.5 ? SACODE : ENCARA : naLista(DESCANSO, Math.max(0, t - (caiu ? 4 : 0)) % 29.5);
+function macacoDescansa(c, id, t, tEst, caiu, e, cor, parado) {
+  const TR = .16, i = poseDescanso(tEst, caiu), a = tEst > TR ? poseDescanso(tEst - TR, caiu) : i, f = parado ? .4 : 1, um = q => { c.save(); if (q === SACODE) c.translate(Math.sin(t * 26) * 1.2 * f, 0); if (q === CUTUCA) c.rotate(Math.sin(t * 3.2) * .012 * f); const s = Math.sin(t * 1.7) * .011 * f; c.scale(1 - s * .5, 1 + s); pose(c, id, q, e, cor); c.restore(); };
+  if (a !== i) { let k = 0; for (let q = TR; q > 0; q -= .01) if (poseDescanso(tEst - q, caiu) === i) { k = q / TR; break; } um(a); c.globalAlpha *= k; um(i); } else um(i);
 }
 const peitoDe = (id, q) => { const Q = QUADROS[id]; return [(Q.p[q][0] + Q.m) * ESC_M, Q.p[q][1] * ESC_M]; };
 // Escolhe o quadro pelo tempo: lista de [até quando, quadro]
