@@ -1,13 +1,13 @@
 // Obstáculos das fases 2 a 7. Nenhum derruba até a fogueira: eles soltam a mão, com um pulinho que dá tempo de tocar e segurar de novo.
 // Onde fica cada um: js/obstaculos.js. Tempos e forças: js/config.js.
-const DICAS = { roldana: 'A roldana desce com o peso', seca: 'Pedra quente: não segure muito', molhada: 'Pedra molhada: a mão escorrega', jato: 'Olha o vapor: espere ele passar', martelo: 'Pule antes da martelada', caranguejo: 'Agarre longe do caranguejo', vento: 'Vento: a corda já mostra o desvio', gaviao: 'Gavião! Pule antes do mergulho', trilho: 'Trilho velho: quebra igual à amarela', maquina: 'A máquina do Encarregado acordou', solta: 'Toque para segurar de novo' };
+const DICAS = { roldana: 'A roldana desce com o peso', seca: 'Pedra quente: não segure muito', molhada: 'Pedra molhada: a mão escorrega', jato: 'Olha o vapor: espere ele passar', martelo: 'Pule antes da martelada', caranguejo: 'Agarre longe do caranguejo', vento: 'Vento: o giz já mostra o desvio', gaviao: 'Gavião! Pule antes do mergulho', trilho: 'Trilho velho: quebra igual à amarela', maquina: 'A máquina do Encarregado acordou', solta: 'Toque para segurar de novo' };
 function desenhaPeca(c, nome, x, y, e, a = 0) { // centro do quadro original em (x, y); e = unidades por pixel do original
   const [f, px, py, w, h, dx, dy, r] = PECAS[nome], im = imagem(`p/${f}.webp`); if (!pronta(im)) return;
   if (a) { c.save(); c.translate(x, y); c.rotate(a); c.drawImage(im, px, py, w, h, dx * e, dy * e, w / r * e, h / r * e); c.restore(); } else c.drawImage(im, px, py, w, h, x + dx * e, y + dy * e, w / r * e, h / r * e);
 }
 const FOLHAS_DA_FASE = [[], ['apoios', 'mecanismos'], ['apoios', 'mecanismos', 'bichos'], ['apoios', 'mecanismos', 'efeitos', 'bichos'], ['apoios', 'mecanismos', 'efeitos', 'bichos'], ['apoios', 'mecanismos', 'efeitos', 'bichos'], ['apoios', 'mecanismos', 'efeitos', 'bichos', 'encarregado']];
 const cicloDe = (h, t, partes) => { const T = partes.reduce((a, b) => a + b), u = ((t + h.m * 1.7) % T + T) % T; let s = 0; for (let i = 0; i < partes.length; i++) { if (u < s + partes[i]) return [i, (u - s) / partes[i], u - s]; s += partes[i]; } return [0, 0, 0]; }; // [parte, 0 a 1, segundos]
-// Vento da fase 5: aceleração para o lado, igual para o salto e para a corda da mira
+// Vento da fase 5: aceleração para o lado, igual para o salto e para a mira
 const ventoEm = t => { const [a, b, d] = CFG.vento, T = a + b + d, n = Math.floor(t / T), u = t - n * T - a - b; return u < 0 ? 0 : (n % 2 ? -1 : 1) * CFG.ventoForca * Math.min(1, u / .5, (d - u) / .5); };
 const Perigos = (() => {
   let J, bat = [], car = [], gav = null, gavVisto = [], ventoAntes = 0, ventava = false;

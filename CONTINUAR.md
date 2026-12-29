@@ -3,14 +3,15 @@
 Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem termos técnicos.
 
 ## Estado
-- `main` = site público, versão beta. `etapa-2` = trabalho atual, com duas mudanças a mais que o site: mira em corda com mosquetão (`arco_` em `js/jogo.js`) e pedras móveis sem setas.
-- O site só muda quando o Kadu aprovar. Publicar: `git push origin etapa-2:main`. Mudou arquivo do jogo: aumentar o número do cache em `sw.js` (hoje `monkeys-v9`) e manter a lista dele em dia.
+- `main` = site público, versão beta. `etapa-2` = trabalho atual, com duas mudanças a mais que o site: mira em risco de giz, com as pedras alcançadas acesas (`calcularMira` e `desenharMira` em `js/jogo.js`) e pedras móveis sem setas.
+- O site só muda quando o Kadu aprovar. Publicar: `git push origin etapa-2:main`. Mudou arquivo do jogo: aumentar o número do cache em `sw.js` (hoje `monkeys-v10`) e manter a lista dele em dia.
 - O Kadu testa antes por um link privado. A cópia de lá libera os seis macacos, as sete fases e os nove lenços por um `<script>` antes de `js/jogo.js`; outro, depois dele, põe no alto da tela Fases os atalhos "Ver fim de fase" e "Ver o abraço", que não mexem no progresso. Nada disso entra no repositório: ao atualizar o link, copiar os dois da versão que está lá.
 
 ## Decidido
 - Só seis macacos: Garagista, Faísca, Gambiarra, Marreta, Ferrugem, Monge. Nada de boneco articulado nem pintura parada: a base são as poses pintadas que ele manda.
 - Música calma o tempo todo; toda queda volta à fogueira; clima calmo, sem monstro de briga.
 - Título em placa de madeira e interface com estética garagista (oficina de fundo de quintal). Letra: Carter One.
+- Mira: o Kadu recusou a corda com mosquetão. Escolheu tracinhos de giz, sem seta na ponta, com a pedra acesa. Falta ele dizer se a força passa a seguir o dedo ou continua subindo com o tempo.
 - Selo BETA: plaquinha de metal na placa e na imagem do link (WhatsApp).
 
 ## Lote 1 de artes (feito, no link de teste)
@@ -23,7 +24,7 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - As 12 artes de "Depois" chegaram e estão no jogo. `ferramentas/lote2/pecas.py <pasta das artes>` recorta tudo: folhas em `assets/p`, posições em `js/pecas.js`, emblemas `assets/ui/l-*.webp`, `assets/acampamento.webp`, ícones e `link.jpg` (imagem do WhatsApp, só vale depois de publicar).
 - Obstáculos: `js/perigos.js` (como funcionam), `js/obstaculos.js` (em que pedras; gerado por `testes/obstaculos.js`), tempos e forças em `js/config.js`. Nenhum derruba até a fogueira: soltam a mão e dá para tocar e segurar de novo.
 - Por fase: 2 roldanas; 3 pedra quente e gavião; 4 vapor e morcegos; 5 vento, pedra molhada e gavião; 6 martelos e caranguejo; 7 mistura (sem vento e sem caranguejo), trilhos no lugar das amarelas e a máquina do Encarregado a partir dos 900 m, no lugar da névoa.
-- O vento muda o salto e a corda da mira do mesmo jeito (`Perigos.vento`).
+- O vento muda o salto e a mira do mesmo jeito (`Perigos.vento`).
 - Lenços com função (`faz` em `js/roteiro.js`, números em `js/config.js`); o emblema aparece junto do recorde.
 - Palpites meus, ainda sem o ok do Kadu: todos os números, a escolha de que bicho fica em qual fase e a máquina só na fase 7 (o pedido da arte dizia "no final de cada fase").
 

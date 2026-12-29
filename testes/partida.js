@@ -24,6 +24,11 @@ const { chromium } = require('playwright'), url = process.argv[2] || 'http://loc
     salta(.6, 60); ok('salto para a direita', e().m.vx > 0); anda(4);
     comeca(); J.baixar(200, 1); J.mover(140, 1); anda(.5); const guia = impulso(e().carga, e().arraste).vx; J.soltar(1); ok('mira espelhada: puxar para a esquerda lança para a direita, igual à guia', guia > 0 && Math.abs(e().m.vx - guia) < 1e-6); anda(4);
     comeca(); J.baixar(200, 1); J.mover(260, 1); anda(.5); J.soltar(1); ok('puxar para a direita lança para a esquerda', e().m.vx < 0); anda(4);
+    // Mira: as pedras acesas são as mesmas que a mão alcança no salto de verdade
+    let iguais = 0, casos = 0, acendeu = 0; for (const h of verdes.slice(0, 40)) for (const [q, d] of [[.3, 40], [.5, -60], [.7, 25], [.82, 0]]) {
+      J.ir(h.id); anda(.2); J.baixar(200, 1); J.mover(200 - d, 1); while (e().carga < q) J.passo(DT); const M = J.calcularMira(), previstas = [...M.acesas].map(a => a.id).sort().join(), n = M.P.length - 1; J.soltar(1);
+      const tocadas = new Set(); for (let k = 0; k < n && e().est === 'ar'; k += 2) { J.passo(DT); for (const a of AGARRAS) if (a !== h && !a.quebrada && a.tipo !== 'vermelha' && alcanca(a, e().m.x, e().m.y)) tocadas.add(a.id); }
+      casos++; if (previstas) acendeu++; if ([...tocadas].sort().join() === previstas) iguais++; } ok(`pedra acesa na mira é pedra que dá para agarrar (${iguais} de ${casos}, ${acendeu} com pedra acesa)`, iguais >= casos * .97 && acendeu > 40); comeca(); anda(.2); salta(.8, 0); anda(4);
     // Passa pela verde sem tocar
     comeca(); salta(.8, 0); let passou = false; for (let k = 0; k < 90; k++) { J.passo(DT); passou = passou || alcanca(verdes[1], e().m.x, e().m.y); } ok('nunca agarra sozinho', passou && e().est !== 'preso'); anda(4);
     // Espinhos
