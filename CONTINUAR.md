@@ -34,7 +34,7 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - Abraço dos seis: no fim da fase 7, 10 s depois de chegar, só quando os seis macacos já foram liberados. Encolhe para caber embaixo do cartão. Todos usam o lenço em uso.
 - Na fogueira o Monge agora senta no chão e só levita de vez em quando.
 
-## Lenços com vida (no link de teste, esperando o ok)
+## Lenços com vida (aprovados pelo Kadu)
 - Pedido do Kadu: cada lenço com a aparência, a animação, as partículas e um som leve do seu nome, e nada de cor sem relação com o nome.
 - `js/lencos.js`: para cada lenço, `cor` (sombra e luz do pano), `tecido` (estampa fixa), `vivo` (o que se mexe dentro do pano), `enfeite` (o que pende ou sai dele), `taxa` e `solta` (partículas). Vale em todas as poses, na oficina e no abraço.
 - Origem: remendos em tons de vermelho e fios soltos, sem traço branco (o Kadu recusou). Chuva: pano encharcado pingando, sem desenho claro em cima (recusou). Musgo: melequento, com gosma escorrendo (pedido dele). Feira: pano vinho com as porcas douradas do Prestígio penduradas (bandeirinhas recusadas). Cachoeira: água correndo, sem a orelha preta (recusada; o texto do lenço mudou junto). Trovão: nuvem escura, descargas e faíscas só em azul e branco (raio amarelo desenhado foi recusado). Carvão: rachado em brasa (gostou). Alvorada: do sol à noite estrelada. Estação: bandeira amarela, trenzinho, sineta e vapor.
@@ -44,7 +44,7 @@ Leia isto antes de mexer. Fale com o Kadu em português, de forma simples e sem 
 - As funções dos lenços não mudaram.
 
 ## Esperando o Kadu
-Lotes 1, 2 e 3 aprovados e na `etapa-2`. Mira nova (giz e força no dedo) aprovada também. Falta ele dizer se a fase 5 está fácil, difícil ou no ponto. O site público é outra aprovação.
+Lotes 1, 2 e 3, mira nova (giz e força no dedo) e lenços com vida: aprovados e na `etapa-2`. Falta ele dizer se a fase 5 está fácil, difícil ou no ponto. O site público é outra aprovação.
 
 ## Ideias de jogo (ele adorou todas)
 - Um obstáculo por fase: 1 nada novo; 2 roldanas que descem; 3 sol que cansa a mão; 4 jatos de vapor; 5 vento e pedra molhada; 6 martelos em ritmo; 7 tudo misturado e trilhos que desabam.
